@@ -6,6 +6,69 @@
 @source '../**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+
+    --color-navy-950: #06121F;
+    --color-navy-900: #0A1D33;
+    --color-navy-800: #0F2A4A;
+    --color-navy-700: #16396A;
+    --color-navy-600: #1D4673;
+    --color-navy-500: #2B5C96;
+
+    --color-gold-50: #FDF6E0;
+    --color-gold-200: #F1D37A;
+    --color-gold-400: #D4AF37;
+    --color-gold-500: #C9A227;
+    --color-gold-700: #8A6A00;
+
+    --color-ink: #13233A;
+    --color-muted: #4A5A70;
+    --color-line: #E3E8EF;
+    --color-canvas: #F4F6F9;
+}
+
+@layer base {
+    html { -webkit-tap-highlight-color: transparent; }
+    [x-cloak] { display: none !important; }
+}
+
+@layer components {
+    .bg-navy-rich {
+        background:
+            radial-gradient(520px 360px at 100% 0%, rgb(201 162 39 / 0.20), transparent 65%),
+            radial-gradient(560px 420px at 0% 100%, rgb(43 92 150 / 0.45), transparent 60%),
+            linear-gradient(160deg, #0A1F3A 0%, #0F2A4A 50%, #12345C 100%);
+    }
+    .bg-dots {
+        background-image: radial-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1.4px);
+        background-size: 22px 22px;
+    }
+    .btn-gold {
+        background: linear-gradient(135deg, #E9CB66 0%, #C9A227 55%, #AD8716 100%);
+        box-shadow: 0 6px 18px rgb(201 162 39 / 0.30);
+    }
+    .btn-navy {
+        background: linear-gradient(135deg, #16396A 0%, #0F2A4A 100%);
+        box-shadow: 0 6px 16px rgb(15 42 74 / 0.22);
+    }
+    .eyebrow {
+        @apply inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-gold-700;
+    }
+    .eyebrow::before {
+        content: '';
+        width: 24px;
+        height: 2px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, #C9A227, #F1D37A);
+    }
+    .field {
+        @apply block w-full rounded-xl border border-[#C9D2DE] bg-white px-4 py-3 text-[15px] text-ink placeholder:text-[#8A97A8]
+            focus:border-navy-600 focus:outline-none focus:ring-4 focus:ring-navy-600/15;
+    }
+    .field-error {
+        @apply border-red-400 focus:border-red-500 focus:ring-red-500/15;
+    }
+    .card {
+        @apply rounded-2xl border border-line bg-white shadow-[0_6px_18px_rgb(15_42_74/0.05)];
+    }
 }

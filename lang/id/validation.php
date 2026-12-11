@@ -1,0 +1,57 @@
+<?php
+
+return [
+    'accepted' => ':Attribute harus disetujui.',
+    'boolean' => ':Attribute harus bernilai ya atau tidak.',
+    'confirmed' => 'Konfirmasi :attribute tidak cocok.',
+    'current_password' => 'Password saat ini salah.',
+    'date' => ':Attribute bukan tanggal yang valid.',
+    'email' => ':Attribute harus berupa alamat email yang valid.',
+    'enum' => ':Attribute yang dipilih tidak valid.',
+    'exists' => ':Attribute yang dipilih tidak valid.',
+    'file' => ':Attribute harus berupa file.',
+    'image' => ':Attribute harus berupa gambar.',
+    'in' => ':Attribute yang dipilih tidak valid.',
+    'integer' => ':Attribute harus berupa bilangan bulat.',
+    'max' => [
+        'array' => ':Attribute maksimal berisi :max item.',
+        'file' => ':Attribute maksimal :max kilobita.',
+        'numeric' => ':Attribute maksimal :max.',
+        'string' => ':Attribute maksimal :max karakter.',
+    ],
+    'mimes' => ':Attribute harus berupa file bertipe: :values.',
+    'min' => [
+        'array' => ':Attribute minimal berisi :min item.',
+        'file' => ':Attribute minimal :min kilobita.',
+        'numeric' => ':Attribute minimal :min.',
+        'string' => ':Attribute minimal :min karakter.',
+    ],
+    'numeric' => ':Attribute harus berupa angka.',
+    'password' => [
+        'letters' => ':Attribute harus berisi minimal satu huruf.',
+        'mixed' => ':Attribute harus berisi minimal satu huruf besar dan satu huruf kecil.',
+        'numbers' => ':Attribute harus berisi minimal satu angka.',
+        'symbols' => ':Attribute harus berisi minimal satu simbol.',
+        'uncompromised' => ':Attribute ini pernah bocor di internet. Gunakan password lain.',
+    ],
+    'regex' => 'Format :attribute tidak valid.',
+    'required' => ':Attribute wajib diisi.',
+    'same' => ':Attribute dan :other harus sama.',
+    'size' => [
+        'string' => ':Attribute harus :size karakter.',
+    ],
+    'string' => ':Attribute harus berupa teks.',
+    'unique' => ':Attribute sudah dipakai.',
+    'url' => ':Attribute harus berupa URL yang valid.',
+
+    'attributes' => [
+        'name' => 'nama',
+        'email' => 'email',
+        'password' => 'password',
+        'current_password' => 'password saat ini',
+        'password_confirmation' => 'konfirmasi password',
+        'code' => 'kode',
+        'recovery_code' => 'kode cadangan',
+        'role' => 'peran',
+    ],
+];

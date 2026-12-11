@@ -30,6 +30,8 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'role' => \App\Enums\Role::Contributor,
+            'is_active' => true,
         ];
     }
 
@@ -40,6 +42,31 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    public function superAdmin(): static
+    {
+        return $this->state(fn () => ['role' => \App\Enums\Role::SuperAdmin]);
+    }
+
+    public function editor(): static
+    {
+        return $this->state(fn () => ['role' => \App\Enums\Role::Editor]);
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn () => ['is_active' => false]);
+    }
+
+    /** Pengguna dengan 2FA aktif dan terkonfirmasi. */
+    public function withTwoFactor(): static
+    {
+        return $this->state(fn () => [
+            'two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'),
+            'two_factor_recovery_codes' => encrypt(json_encode(['kode-cadangan-1', 'kode-cadangan-2'])),
+            'two_factor_confirmed_at' => now(),
         ]);
     }
 }

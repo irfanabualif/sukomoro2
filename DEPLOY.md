@@ -63,3 +63,19 @@ Jika document root di cPanel berbeda dari bawaan di atas, isi *Variables* (tab s
 ## Mengubah .env di server
 
 Deploy tidak pernah menimpa `.env` yang sudah ada. Untuk mengubahnya, edit `~/sukomoro2/<lingkungan>/shared/.env` lewat File Manager cPanel, lalu jalankan workflow Deploy lagi (atau `php artisan optimize` di folder `current`).
+
+## Akun admin
+
+Super Admin pertama dibuat lewat Terminal cPanel (tidak ada halaman pendaftaran di web):
+
+```
+cd ~/sukomoro2/staging/current && /opt/alt/php83/usr/bin/php artisan sekolah:buat-admin
+```
+
+Ikuti pertanyaannya (nama, email, password). Setelah itu login di `/admin/login` dan aktifkan verifikasi dua langkah (wajib untuk Super Admin dan Editor). Pengguna lain ditambahkan dari menu **Pengguna** di dashboard.
+
+Jika seseorang kehilangan HP dan kode cadangannya:
+
+```
+cd ~/sukomoro2/production/current && /opt/alt/php83/usr/bin/php artisan sekolah:reset-2fa email@pengguna
+```

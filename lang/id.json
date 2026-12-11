@@ -1,0 +1,15 @@
+{
+    "The provided password does not match your current password.": "Password saat ini salah.",
+    "The provided password was incorrect.": "Password yang dimasukkan salah.",
+    "The provided two factor authentication code was invalid.": "Kode verifikasi tidak valid. Periksa kode di aplikasi authenticator lalu coba lagi.",
+    "The provided two factor recovery code was invalid.": "Kode cadangan tidak valid.",
+    "These credentials do not match our records.": "Email atau password salah.",
+    "Showing": "Menampilkan",
+    "to": "sampai",
+    "of": "dari",
+    "results": "hasil",
+    "Previous": "Sebelumnya",
+    "Next": "Berikutnya",
+    "Pagination Navigation": "Navigasi halaman",
+    "Go to page :page": "Ke halaman :page"
+}
