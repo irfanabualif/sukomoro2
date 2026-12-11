@@ -16,6 +16,12 @@ Website + dashboard admin SMP Negeri 2 Sukomoro. Konsep lengkap ada di dokumen k
 - Pengaturan situs disimpan di tabel `settings` (key -> JSON); baca dengan `setting('identity.name')`.
 - Data pribadi pegawai yang TIDAK boleh disimpan/ditampilkan: tempat/tanggal lahir, nomor Karpeg, NPWP, golongan, TMT. NIP disimpan tetapi hanya tampil jika `display.show_nip` dan `show_nip` per orang sama-sama aktif.
 
+## Modul dashboard
+
+- Guru & Karyawan (`Admin\StaffController`), Struktur Organisasi (`Admin\OrgStructureController`), Pengaturan Situs (`Admin\SettingsController`, satu method `save<Bagian>` per tab). Semuanya butuh gate `manage-content` (Super Admin & Editor).
+- Semua unggahan gambar lewat `App\Support\ImageStore`: dibaca ulang dengan GD (metadata EXIF/GPS terbuang), dipotong/diperkecil, disimpan WebP/PNG di disk `public`. Unggahan logo juga membuat ikon tab & aplikasi (`identity.icon_paths`).
+- Batas unggahan diatur deploy di `public/.user.ini` (12M); teks bantuan memakai `ImageStore::maxLabel()` yang membaca batas PHP sebenarnya.
+
 ## Batasan hosting (cPanel shared, website.co.id Ultimate)
 
 - PHP 8.3 di `/opt/alt/php83/usr/bin/php`; Composer & Git tersedia; tidak ada Node di server (aset dibangun di GitHub Actions).

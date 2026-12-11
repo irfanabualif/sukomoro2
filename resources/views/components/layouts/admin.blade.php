@@ -8,18 +8,19 @@
         ['label' => 'Konten', 'items' => [
             ['Halaman', null, 'file', $user->can('manage-content')],
             ['Kegiatan & Berita', null, 'news', true],
-            ['Guru & Karyawan', null, 'users', $user->can('manage-content')],
+            ['Guru & Karyawan', 'admin.staff.index', 'users', $user->can('manage-content')],
+            ['Struktur Organisasi', 'admin.structure.edit', 'list', $user->can('manage-content')],
             ['Galeri', null, 'image', true],
             ['Media Sosial', null, 'share', $user->can('manage-content')],
         ]],
         ['label' => 'Sistem', 'items' => [
-            ['Pengaturan Situs', null, 'settings', $user->can('manage-content')],
+            ['Pengaturan Situs', 'admin.settings.index', 'settings', $user->can('manage-content')],
             ['Pengguna', 'admin.users.index', 'users', $user->can('manage-users')],
             ['Log Aktivitas', 'admin.activity', 'list', $user->can('view-activity-log')],
             ['Keamanan Akun', 'admin.security', 'shield', true],
         ]],
     ];
-    $isActive = fn ($route) => $route && request()->routeIs(str_replace('.index', '', $route).'*');
+    $isActive = fn ($route) => $route && request()->routeIs(preg_replace('/\.(index|edit)$/', '', $route).'.*', $route);
 @endphp
 <!doctype html>
 <html lang="id" class="h-full">
@@ -121,8 +122,8 @@
     @php
         $bottom = [
             ['Ringkasan', 'admin.dashboard', 'home'],
-            $user->can('manage-users') ? ['Pengguna', 'admin.users.index', 'users'] : ['Kegiatan', null, 'news'],
-            ['Keamanan', 'admin.security', 'shield'],
+            $user->can('manage-content') ? ['Guru', 'admin.staff.index', 'users'] : ['Kegiatan', null, 'news'],
+            $user->can('manage-content') ? ['Pengaturan', 'admin.settings.index', 'settings'] : ['Keamanan', 'admin.security', 'shield'],
         ];
     @endphp
     @foreach ($bottom as [$label, $route, $icon])

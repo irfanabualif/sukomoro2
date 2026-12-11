@@ -32,5 +32,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn () => route('admin.dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Unggahan melebihi post_max_size server: kembali ke formulir dengan pesan, bukan halaman 413.
+        $exceptions->render(function (\Illuminate\Http\Exceptions\PostTooLargeException $e, \Illuminate\Http\Request $request) {
+            if ($request->expectsJson()) {
+                return null;
+            }
+
+            return redirect()->to(url()->previous(route('admin.dashboard')))
+                ->with('error', 'Berkas terlalu besar untuk diunggah. Maksimal '.\App\Support\ImageStore::maxLabel().'; perkecil foto lalu coba lagi.');
+        });
     })->create();

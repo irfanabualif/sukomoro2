@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\OrgStructureController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\SecurityController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
@@ -28,3 +31,20 @@ Route::middleware('can:manage-users')->group(function () {
 Route::get('log-aktivitas', ActivityLogController::class)
     ->middleware('can:view-activity-log')
     ->name('activity');
+
+Route::middleware('can:manage-content')->group(function () {
+    Route::get('guru-karyawan', [StaffController::class, 'index'])->name('staff.index');
+    Route::get('guru-karyawan/tambah', [StaffController::class, 'create'])->name('staff.create');
+    Route::post('guru-karyawan', [StaffController::class, 'store'])->name('staff.store');
+    Route::get('guru-karyawan/{staff}/ubah', [StaffController::class, 'edit'])->name('staff.edit');
+    Route::put('guru-karyawan/{staff}', [StaffController::class, 'update'])->name('staff.update');
+    Route::delete('guru-karyawan/{staff}', [StaffController::class, 'destroy'])->name('staff.destroy');
+    Route::post('guru-karyawan/{staff}/geser', [StaffController::class, 'move'])->name('staff.move');
+
+    Route::get('struktur-organisasi', [OrgStructureController::class, 'edit'])->name('structure.edit');
+    Route::put('struktur-organisasi', [OrgStructureController::class, 'update'])->name('structure.update');
+
+    Route::get('pengaturan', fn () => redirect()->route('admin.settings.edit', 'identitas'))->name('settings.index');
+    Route::get('pengaturan/{section}', [SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('pengaturan/{section}', [SettingsController::class, 'update'])->name('settings.update');
+});

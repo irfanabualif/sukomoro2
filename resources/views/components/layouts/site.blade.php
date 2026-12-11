@@ -124,6 +124,14 @@
                     @if (! empty($c['email']))<li><a href="mailto:{{ $c['email'] }}" class="break-all text-[#C3CEDB] hover:text-white">{{ $c['email'] }}</a></li>@endif
                     @if (! empty($c['hours']))<li>{{ $c['hours'] }}</li>@endif
                 </ul>
+                @php $socials = collect(['instagram' => 'Instagram', 'tiktok' => 'TikTok', 'facebook' => 'Facebook', 'youtube' => 'YouTube'])->filter(fn ($l, $k) => setting('social.'.$k)); @endphp
+                @if ($socials->isNotEmpty())
+                    <ul class="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-5 text-sm font-semibold">
+                        @foreach ($socials as $key => $label)
+                            <li><a href="{{ setting('social.'.$key) }}" target="_blank" rel="noopener me" class="group inline-flex items-center gap-1 text-white hover:text-gold-200">{{ $label }} <span class="text-gold-400 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true">&nearr;</span></a></li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
         </div>
         <div class="mt-14 flex flex-col gap-2 border-t border-white/10 pt-6 text-[13px] text-[#8FA2BA] sm:flex-row sm:justify-between">

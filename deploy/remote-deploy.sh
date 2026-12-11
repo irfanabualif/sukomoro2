@@ -68,6 +68,11 @@ fi
 for f in .user.ini php.ini; do
   [[ -f "$CP/$f" ]] && cp -p "$CP/$f" "$REL_DIR/public/$f"
 done
+# Batas unggahan untuk foto dari HP (3–8 MB). Nilai lain dari cPanel dibiarkan apa adanya.
+UINI="$REL_DIR/public/.user.ini"
+touch "$UINI"
+sed -i -E -e '/^[[:space:]]*(upload_max_filesize|post_max_size|max_file_uploads)[[:space:]]*=/d' -e '/^; diatur oleh deploy sukomoro2$/d' -e '/^[[:space:]]*$/d' "$UINI"
+printf '\n; diatur oleh deploy sukomoro2\nupload_max_filesize = 12M\npost_max_size = 16M\nmax_file_uploads = 20\n' >> "$UINI"
 
 cd "$REL_DIR"
 "$PHP_BIN" artisan storage:link --force --relative >/dev/null 2>&1 || "$PHP_BIN" artisan storage:link --force
