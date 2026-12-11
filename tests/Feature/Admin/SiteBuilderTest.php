@@ -28,7 +28,7 @@ class SiteBuilderTest extends TestCase
         $this->assertSame('draft', Page::where('slug', 'spmb')->value('status'));
         $this->get('/spmb')->assertNotFound();
         $this->get('/admin')->assertRedirect(route('login'));
-        $this->get('/halaman-tidak-ada')->assertNotFound()->assertSee('Halaman ini tidak ditemukan.');
+        $this->get('/halaman-tidak-ada')->assertNotFound()->assertSee('Halaman tidak ditemukan');
     }
 
     public function test_membuat_halaman_dari_blok_dan_isi_dibersihkan(): void

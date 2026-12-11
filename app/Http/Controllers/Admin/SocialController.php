@@ -21,7 +21,8 @@ class SocialController extends Controller
 {
     public function index(Request $request): View
     {
-        $status = in_array($request->query('status'), [SocialPost::APPROVED, SocialPost::HIDDEN], true) ? $request->query('status') : SocialPost::PENDING;
+        $default = SocialPost::autoPublish() && ! SocialPost::where('status', SocialPost::PENDING)->exists() ? SocialPost::APPROVED : SocialPost::PENDING;
+        $status = in_array($request->query('status'), [SocialPost::PENDING, SocialPost::APPROVED, SocialPost::HIDDEN], true) ? $request->query('status') : $default;
 
         $posts = SocialPost::where('status', $status)->orderByDesc('posted_at')->paginate(24)->withQueryString();
         $counts = SocialPost::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
@@ -65,6 +66,18 @@ class SocialController extends Controller
             'hide' => "{$count} postingan disembunyikan.",
             'pending' => "{$count} postingan dikembalikan ke antrean.",
         });
+    }
+
+    /** Tayang otomatis: postingan baru langsung tampil, atau masuk antrean dulu. */
+    public function options(Request $request, \App\Support\SiteSettings $settings): RedirectResponse
+    {
+        $auto = $request->boolean('auto_publish');
+        $settings->set('social_feed', array_merge((array) $settings->get('social_feed', []), ['auto_publish' => $auto]));
+        ActivityLog::record('settings_updated', $auto ? 'Menyalakan tayang otomatis media sosial' : 'Mematikan tayang otomatis media sosial');
+
+        return back()->with('success', $auto
+            ? 'Postingan baru dari Instagram & Facebook sekarang langsung tampil di website.'
+            : 'Postingan baru akan masuk antrean dan tampil setelah Anda setujui.');
     }
 
     public function sync(SocialSync $sync): RedirectResponse

@@ -73,36 +73,94 @@
                     @error('title')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
                 </div>
 
-                <div x-data="postEditor('{{ route('admin.posts.render') }}')" class="rounded-2xl border border-[#C9D2DE] focus-within:border-navy-600 focus-within:ring-4 focus-within:ring-navy-600/10 @error('body') border-red-500 @enderror">
-                    <div class="flex flex-wrap items-center gap-1 border-b border-line px-2 py-1.5">
-                        <div class="flex rounded-lg bg-canvas p-0.5" role="tablist">
-                            <button type="button" role="tab" :aria-selected="tab === 'write'" @click="tab = 'write'" :class="tab === 'write' ? 'bg-white text-navy-800 shadow-sm' : 'text-muted'" class="h-8 rounded-md px-3 text-[13px] font-bold">Tulis</button>
-                            <button type="button" role="tab" :aria-selected="tab === 'preview'" @click="preview()" :class="tab === 'preview' ? 'bg-white text-navy-800 shadow-sm' : 'text-muted'" class="h-8 rounded-md px-3 text-[13px] font-bold">Pratinjau</button>
-                        </div>
-                        <div class="ml-auto flex flex-wrap items-center" x-show="tab === 'write'" role="toolbar" aria-label="Format teks">
-                            @foreach ([
-                                ['prefix(\'## \')', 'Subjudul', 'H'],
-                                ['wrap(\'**\')', 'Tebal', 'B'],
-                                ['wrap(\'_\')', 'Miring', 'I'],
-                                ['prefix(\'- \')', 'Daftar berpoin', '•'],
-                                ['prefix(\'1. \')', 'Daftar bernomor', '1.'],
-                                ['prefix(\'> \')', 'Kutipan', '“'],
-                                ['link()', 'Tautan', '↗'],
-                            ] as [$fn, $title, $glyph])
-                                <button type="button" @click="{{ $fn }}" title="{{ $title }}" aria-label="{{ $title }}"
-                                    class="flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-[15px] text-navy-800 hover:bg-canvas {{ $glyph === 'B' ? 'font-extrabold' : ($glyph === 'I' ? 'font-serif italic' : 'font-bold') }}">{{ $glyph }}</button>
-                            @endforeach
-                        </div>
+                <div x-data="richEditor('{{ route('admin.posts.media') }}')" class="rich-editor relative rounded-2xl border border-[#C9D2DE] bg-white focus-within:border-navy-600 focus-within:ring-4 focus-within:ring-navy-600/10 @error('body') border-red-500 @enderror">
+                    <textarea x-ref="input" name="body" hidden>{{ old('body', $post->exists ? $post->bodyForEditor() : '') }}</textarea>
+
+                    {{-- Bilah alat: menempel di atas saat menggulir --}}
+                    <div class="sticky top-[64px] z-10 flex flex-wrap items-center gap-0.5 rounded-t-2xl border-b border-line bg-white/95 px-2 py-1.5 backdrop-blur lg:top-[72px]" role="toolbar" aria-label="Format tulisan">
+                        <label class="sr-only" for="f-block">Gaya teks</label>
+                        <select id="f-block" class="h-9 rounded-lg border border-line bg-white pl-2 pr-7 text-[13px] font-bold text-navy-800" :value="state.block" @change="setBlock($event.target.value)">
+                            <option value="p">Paragraf</option>
+                            <option value="h2">Subjudul</option>
+                            <option value="h3">Subjudul kecil</option>
+                            <option value="h4">Judul bagian</option>
+                        </select>
+                        <span class="tb-sep"></span>
+                        <button type="button" class="tb-btn font-extrabold" :aria-pressed="!!state.bold" @click="run(c => c.toggleBold())" title="Tebal (Ctrl+B)" aria-label="Tebal">B</button>
+                        <button type="button" class="tb-btn font-serif italic" :aria-pressed="!!state.italic" @click="run(c => c.toggleItalic())" title="Miring (Ctrl+I)" aria-label="Miring">I</button>
+                        <button type="button" class="tb-btn underline underline-offset-2" :aria-pressed="!!state.underline" @click="run(c => c.toggleUnderline())" title="Garis bawah (Ctrl+U)" aria-label="Garis bawah">U</button>
+                        <button type="button" class="tb-btn line-through" :aria-pressed="!!state.strike" @click="run(c => c.toggleStrike())" title="Coret" aria-label="Coret">S</button>
+                        <button type="button" class="tb-btn" :aria-pressed="!!state.highlight" @click="run(c => c.toggleHighlight())" title="Stabilo" aria-label="Stabilo"><x-ui.icon name="highlight" class="size-[18px]" /></button>
+                        <button type="button" class="tb-btn" :aria-pressed="!!state.link" @click="openLink()" title="Sisipkan tautan (Ctrl+K)" aria-label="Tautan" @keydown.window.ctrl.k.prevent="openLink()"><x-ui.icon name="link" class="size-[18px]" /></button>
+                        <span class="tb-sep"></span>
+                        <button type="button" class="tb-btn" :aria-pressed="!!state.bullet" @click="run(c => c.toggleBulletList())" title="Daftar berpoin" aria-label="Daftar berpoin"><x-ui.icon name="list" class="size-[18px]" /></button>
+                        <button type="button" class="tb-btn" :aria-pressed="!!state.ordered" @click="run(c => c.toggleOrderedList())" title="Daftar bernomor" aria-label="Daftar bernomor"><x-ui.icon name="list-ordered" class="size-[18px]" /></button>
+                        <button type="button" class="tb-btn" :aria-pressed="!!state.quote" @click="run(c => c.toggleBlockquote())" title="Kutipan" aria-label="Kutipan"><x-ui.icon name="quote" class="size-[18px]" /></button>
+                        <span class="tb-sep"></span>
+                        @foreach (['left' => 'Rata kiri', 'center' => 'Rata tengah', 'right' => 'Rata kanan', 'justify' => 'Rata kiri-kanan'] as $align => $alignLabel)
+                            <button type="button" class="tb-btn {{ $align === 'justify' ? 'hidden sm:inline-flex' : '' }}" :aria-pressed="!!state.{{ $align }}" @click="run(c => c.setTextAlign('{{ $align }}'))" title="{{ $alignLabel }}" aria-label="{{ $alignLabel }}"><x-ui.icon name="align-{{ $align }}" class="size-[18px]" /></button>
+                        @endforeach
+                        <span class="tb-sep"></span>
+                        <button type="button" class="tb-btn" @click="imageAlt = ''; error = ''; dialog = 'image'" title="Sisipkan gambar" aria-label="Gambar"><x-ui.icon name="image" class="size-[18px]" /></button>
+                        <button type="button" class="tb-btn" @click="insertTable()" :disabled="state.table" title="Sisipkan tabel" aria-label="Tabel"><x-ui.icon name="table" class="size-[18px]" /></button>
+                        <button type="button" class="tb-btn" @click="videoUrl = ''; error = ''; dialog = 'video'; $nextTick(() => $refs.videoInput.focus())" title="Sisipkan video YouTube" aria-label="Video YouTube"><x-ui.icon name="video" class="size-[18px]" /></button>
+                        <button type="button" class="tb-btn" @click="run(c => c.setHorizontalRule())" title="Garis pemisah" aria-label="Garis pemisah"><x-ui.icon name="minus" class="size-[18px]" /></button>
+                        <span class="tb-sep"></span>
+                        <button type="button" class="tb-btn" @click="run(c => c.unsetAllMarks().clearNodes())" title="Hapus format" aria-label="Hapus format"><x-ui.icon name="eraser" class="size-[18px]" /></button>
+                        <button type="button" class="tb-btn" :disabled="!state.canUndo" @click="run(c => c.undo())" title="Urungkan (Ctrl+Z)" aria-label="Urungkan"><x-ui.icon name="undo" class="size-[18px]" /></button>
+                        <button type="button" class="tb-btn" :disabled="!state.canRedo" @click="run(c => c.redo())" title="Ulangi (Ctrl+Y)" aria-label="Ulangi"><x-ui.icon name="redo" class="size-[18px]" /></button>
                     </div>
-                    <div x-show="tab === 'write'">
-                        <label for="f-body" class="sr-only">Isi tulisan</label>
-                        <textarea id="f-body" name="body" x-ref="body" rows="16" maxlength="60000" required
-                            placeholder="Ceritakan apa, siapa, kapan, dan di mana. Pisahkan paragraf dengan satu baris kosong."
-                            class="block min-h-[320px] w-full resize-y rounded-b-2xl border-0 bg-transparent px-4 py-4 text-[16px] leading-[1.75] text-ink outline-none placeholder:text-[#9AA8B9] focus:outline-none focus:ring-0 sm:px-5">{{ old('body', $post->body) }}</textarea>
+
+                    {{-- Alat tabel: muncul saat kursor ada di dalam tabel --}}
+                    <div x-show="state.table" x-cloak class="flex flex-wrap items-center gap-1 border-b border-line bg-gold-50 px-3 py-1.5 text-[13px] font-bold text-navy-800">
+                        <span class="mr-1 text-gold-700">Tabel:</span>
+                        <button type="button" class="h-8 rounded-lg px-2.5 hover:bg-white" @click="run(c => c.addRowAfter())">+ Baris</button>
+                        <button type="button" class="h-8 rounded-lg px-2.5 hover:bg-white" @click="run(c => c.addColumnAfter())">+ Kolom</button>
+                        <button type="button" class="h-8 rounded-lg px-2.5 hover:bg-white" @click="run(c => c.deleteRow())">− Baris</button>
+                        <button type="button" class="h-8 rounded-lg px-2.5 hover:bg-white" @click="run(c => c.deleteColumn())">− Kolom</button>
+                        <button type="button" class="h-8 rounded-lg px-2.5 hover:bg-white" @click="run(c => c.toggleHeaderRow())">Baris judul</button>
+                        <button type="button" class="h-8 rounded-lg px-2.5 hover:bg-white" @click="run(c => c.mergeOrSplit())">Gabung/pisah sel</button>
+                        <button type="button" class="ml-auto h-8 rounded-lg px-2.5 text-red-700 hover:bg-white" @click="run(c => c.deleteTable())">Hapus tabel</button>
                     </div>
-                    <div x-show="tab === 'preview'" x-cloak class="min-h-[320px] px-4 py-4 sm:px-5">
-                        <p x-show="loading" class="text-sm text-muted">Memuat pratinjau…</p>
-                        <div x-show="!loading" class="prose-site" x-html="html"></div>
+
+                    {{-- Kotak dialog kecil: tautan, video, gambar --}}
+                    <div x-show="dialog" x-cloak @keydown.escape.stop="dialog = null" class="border-b border-line bg-canvas px-3 py-3 sm:px-4">
+                        <div x-show="dialog === 'link'" @keydown.enter.prevent="saveLink()" class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <label for="f-link" class="text-sm font-bold text-navy-800 sm:w-20">Tautan</label>
+                            <input id="f-link" x-ref="linkInput" type="text" x-model="linkUrl" placeholder="https://… , email, atau /halaman" class="field h-10 min-w-0 flex-1 text-sm">
+                            <div class="flex gap-2">
+                                <button type="button" @click="saveLink()" class="btn-navy h-10 rounded-lg px-4 text-sm font-bold text-white">Pasang</button>
+                                <button type="button" x-show="state.link" @click="linkUrl = ''; saveLink()" class="h-10 rounded-lg px-3 text-sm font-bold text-red-700 hover:bg-white">Lepas</button>
+                                <button type="button" @click="dialog = null" class="h-10 rounded-lg px-3 text-sm font-bold text-muted hover:bg-white">Batal</button>
+                            </div>
+                        </div>
+                        <div x-show="dialog === 'video'" @keydown.enter.prevent="saveVideo()" class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <label for="f-video" class="text-sm font-bold text-navy-800 sm:w-20">YouTube</label>
+                            <input id="f-video" x-ref="videoInput" type="url" x-model="videoUrl" placeholder="https://youtu.be/…" class="field h-10 min-w-0 flex-1 text-sm">
+                            <div class="flex gap-2">
+                                <button type="button" @click="saveVideo()" class="btn-navy h-10 rounded-lg px-4 text-sm font-bold text-white">Sisipkan</button>
+                                <button type="button" @click="dialog = null" class="h-10 rounded-lg px-3 text-sm font-bold text-muted hover:bg-white">Batal</button>
+                            </div>
+                        </div>
+                        <div x-show="dialog === 'image'" class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <label for="f-alt" class="text-sm font-bold text-navy-800 sm:w-20">Gambar</label>
+                            <input id="f-alt" type="text" x-model="imageAlt" maxlength="150" placeholder="Keterangan singkat isi gambar (untuk pembaca layar)" class="field h-10 min-w-0 flex-1 text-sm">
+                            <div class="flex gap-2">
+                                <label class="btn-navy inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg px-4 text-sm font-bold text-white" :class="uploading && 'opacity-60 pointer-events-none'">
+                                    <x-ui.icon name="upload" class="size-4" /><span x-text="uploading ? 'Mengunggah…' : 'Pilih gambar'">Pilih gambar</span>
+                                    <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="uploadImage($event)">
+                                </label>
+                                <button type="button" @click="dialog = null" class="h-10 rounded-lg px-3 text-sm font-bold text-muted hover:bg-white">Batal</button>
+                            </div>
+                        </div>
+                        <p x-show="error" x-text="error" class="mt-2 text-sm font-semibold text-red-700"></p>
+                    </div>
+
+                    <div x-ref="editor" class="text-[16px]"></div>
+                    <p x-show="!ready" class="px-5 py-6 text-sm text-muted">Memuat editor…</p>
+                    <div class="flex items-center justify-between gap-3 rounded-b-2xl border-t border-line px-4 py-2 text-[12.5px] text-muted">
+                        <span>Tempel dari Word/Google Docs juga bisa; format yang tidak aman otomatis dibuang.</span>
+                        <span class="shrink-0 font-semibold" x-text="words + ' kata'"></span>
                     </div>
                 </div>
                 @error('body')<p class="-mt-4 text-sm text-red-700">{{ $message }}</p>@enderror

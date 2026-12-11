@@ -8,6 +8,8 @@ use App\Models\ActivityLog;
 use App\Models\Post;
 use App\Models\PostPhoto;
 use App\Support\ImageStore;
+use App\Support\RichText;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -84,12 +86,16 @@ class PostController extends Controller
         ]);
     }
 
-    /** Merender isi tulisan untuk tab Pratinjau di editor (aturan yang sama dengan website). */
-    public function renderBody(Request $request): \Illuminate\Http\JsonResponse
+    /** Gambar yang disisipkan di tengah tulisan (dari tombol Gambar di editor). */
+    public function uploadMedia(Request $request): JsonResponse
     {
-        $request->validate(['body' => ['nullable', 'string', 'max:60000']]);
+        Gate::authorize('create', Post::class);
+        $request->validate(['image' => ImageStore::rules()], [], ['image' => 'gambar']);
+        abort_unless($request->hasFile('image'), 422, 'Pilih gambar terlebih dahulu.');
 
-        return response()->json(['html' => (new Post(['body' => (string) $request->input('body')]))->bodyHtml()]);
+        $path = $this->images->store($request->file('image'), RichText::IMAGE_DIR, 1600, 1600);
+
+        return response()->json(['url' => '/storage/'.$path], 201);
     }
 
     public function publish(Request $request, Post $post): RedirectResponse
@@ -139,6 +145,7 @@ class PostController extends Controller
         $title = $post->title;
         $this->images->delete($post->cover_path);
         $post->photos->each(fn (PostPhoto $p) => $this->images->delete($p->path));
+        array_map(fn ($p) => $this->images->delete($p), $post->isMarkdown() ? [] : RichText::imagePaths($post->body));
         ActivityLog::record('post_deleted', "Menghapus tulisan \"{$title}\"", $post);
         $post->delete();
 
@@ -155,7 +162,7 @@ class PostController extends Controller
             'title' => ['required', 'string', 'max:180'],
             'category' => ['required', 'string', Rule::in(array_unique([...Post::categories(), $post->category]))],
             'excerpt' => ['nullable', 'string', 'max:300'],
-            'body' => ['required', 'string', 'max:60000'],
+            'body' => ['required', 'string', 'max:400000'],
             'event_date' => ['nullable', 'date', 'before_or_equal:'.now()->addYear()->toDateString()],
             'is_featured' => ['nullable', 'boolean'],
             'published_at' => ['nullable', 'date'],
@@ -178,6 +185,12 @@ class PostController extends Controller
             'event_date' => 'tanggal kegiatan', 'published_at' => 'waktu terbit', 'cover' => 'foto sampul',
         ]);
 
+        $body = RichText::clean($data['body']);
+        if (RichText::plain($body) === '' && ! str_contains($body, '<img') && ! str_contains($body, 'data-youtube')) {
+            return back()->withInput()->withErrors(['body' => 'Isi tulisan wajib diisi.']);
+        }
+        $oldImages = $post->exists && ! $post->isMarkdown() ? RichText::imagePaths($post->body) : [];
+
         $keptPhotos = $post->exists ? $post->photos()->whereNotIn('id', $data['remove_photos'] ?? [])->count() : 0;
         if ($keptPhotos + count($data['photos'] ?? []) > Post::MAX_PHOTOS) {
             return back()->withInput()->withErrors(['photos' => 'Paling banyak '.Post::MAX_PHOTOS.' foto per tulisan. Hapus beberapa foto lama dulu.']);
@@ -188,9 +201,10 @@ class PostController extends Controller
             'title' => $data['title'],
             'category' => $data['category'],
             'excerpt' => $data['excerpt'] ?? null,
-            'body' => $data['body'],
+            'body' => $body,
             'event_date' => $data['event_date'] ?? null,
         ]);
+        $post->body_format = 'html';
         if ($canPublish) {
             $post->is_featured = $request->boolean('is_featured');
         }
@@ -207,7 +221,7 @@ class PostController extends Controller
             $message = 'Tulisan ditarik dari website dan disimpan sebagai draf.';
         }
 
-        DB::transaction(function () use ($request, $post, $data) {
+        DB::transaction(function () use ($request, $post, $data, $oldImages) {
             $oldCover = $post->cover_path;
             if ($request->hasFile('cover')) {
                 $post->cover_path = $this->images->store($request->file('cover'), 'posts', 1600, 900, 16 / 9, 0.4);
@@ -218,6 +232,8 @@ class PostController extends Controller
             if ($oldCover && $oldCover !== $post->cover_path) {
                 $this->images->delete($oldCover);
             }
+            // Gambar sisipan yang dihapus dari isi ikut dihapus dari penyimpanan.
+            array_map(fn ($p) => $this->images->delete($p), array_diff($oldImages, RichText::imagePaths($post->body)));
 
             foreach ($post->photos()->whereIn('id', $data['remove_photos'] ?? [])->get() as $photo) {
                 $this->images->delete($photo->path);

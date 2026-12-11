@@ -39,6 +39,7 @@ class PostWorkflowTest extends TestCase
         $post = new Post(array_merge(['title' => 'Tulisan uji', 'category' => 'Kegiatan', 'body' => 'Isi.'], $attributes));
         $post->author_id = $user->id;
         $post->status = $attributes['status'] ?? PostStatus::Draft;
+        $post->body_format = $attributes['body_format'] ?? 'html';
         $post->save();
 
         return $post;
@@ -140,7 +141,7 @@ class PostWorkflowTest extends TestCase
     public function test_isi_tulisan_dibersihkan_dari_html_dan_tautan_berbahaya(): void
     {
         $post = $this->postBy($this->guru(), [
-            'status' => PostStatus::Published, 'published_at' => now(),
+            'status' => PostStatus::Published, 'published_at' => now(), 'body_format' => 'markdown',
             'body' => "## Subjudul\n\n**Tebal** <script>alert(1)</script> <img src=x onerror=alert(1)>\n\n[klik](javascript:alert(1)) dan [aman](https://kemdikbud.go.id)",
         ]);
 
@@ -151,11 +152,51 @@ class PostWorkflowTest extends TestCase
         $this->assertStringNotContainsString('onerror=alert', $html);
         $this->assertStringNotContainsString('href="javascript:', $html);
         $this->assertStringContainsString('href="https://kemdikbud.go.id"', $html);
+    }
 
-        $preview = $this->actingAs(User::factory()->create())->postJson('/admin/kegiatan/render', ['body' => '<b onclick=x>a</b> _miring_'])
-            ->assertOk()->json('html');
-        $this->assertStringContainsString('<em>miring</em>', $preview);
-        $this->assertStringNotContainsString('onclick', $preview);
+    public function test_editor_html_dibersihkan_di_server(): void
+    {
+        Storage::fake('public');
+        $guru = $this->guru();
+        $this->actingAs($guru);
+
+        $image = $this->postJson('/admin/kegiatan/gambar', ['image' => UploadedFile::fake()->image('a.jpg', 2000, 1500)])->assertCreated()->json('url');
+        $this->assertStringStartsWith('/storage/posts/body/', $image);
+
+        $this->post('/admin/kegiatan', $this->payload([
+            'body' => '<h2 style="text-align: center">Juara</h2><p onclick="x()">Isi <a href="javascript:alert(1)">jahat</a> dan <a href="https://kemdikbud.go.id">aman</a><script>alert(1)</script></p>'
+                .'<img src="'.$image.'" alt="Piala"><img src="https://evil.example/x.png">'
+                .'<div data-youtube-video><iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"></iframe></div><iframe src="https://evil.example"></iframe>'
+                .'<table><tbody><tr><th><p>Nama</p></th></tr><tr><td><p>Ani</p></td></tr></tbody></table><blockquote><p>Kutipan</p></blockquote>',
+        ]))->assertSessionHasNoErrors();
+
+        $post = Post::latest('id')->firstOrFail();
+        $this->assertSame('html', $post->body_format);
+        $this->assertStringContainsString('<h2 data-align="center">Juara</h2>', $post->body);
+        $this->assertStringNotContainsString('onclick', $post->body);
+        $this->assertStringNotContainsString('javascript:', $post->body);
+        $this->assertStringNotContainsString('<script', $post->body);
+        $this->assertStringNotContainsString('evil.example', $post->body);
+        $this->assertStringContainsString('<div data-youtube="dQw4w9WgXcQ"></div>', $post->body);
+
+        $html = $post->bodyHtml();
+        $this->assertStringContainsString('youtube-nocookie.com/embed/dQw4w9WgXcQ', $html);
+        $this->assertStringContainsString('<div class="table-wrap"><table>', $html);
+        $this->assertStringContainsString('alt="Piala"', $html);
+        $this->assertStringContainsString('style="text-align: center"', $post->bodyForEditor());
+
+        // Isi kosong ditolak; gambar sisipan yang dihapus dari isi ikut dihapus dari penyimpanan.
+        $this->put('/admin/kegiatan/'.$post->id, $this->payload(['body' => '<p></p>']))->assertSessionHasErrors('body');
+        $this->put('/admin/kegiatan/'.$post->id, $this->payload(['body' => '<p>Tanpa gambar.</p>']))->assertSessionHasNoErrors();
+        Storage::disk('public')->assertMissing(substr($image, strlen('/storage/')));
+    }
+
+    public function test_tulisan_markdown_lama_tetap_tampil_dan_bisa_diedit(): void
+    {
+        $post = $this->postBy($this->guru(), ['status' => PostStatus::Published, 'published_at' => now(), 'body_format' => 'markdown', 'body' => "Paragraf **tebal**.\n\n- satu\n- dua"]);
+        $this->get('/kegiatan/'.$post->slug)->assertOk()->assertSee('<strong>tebal</strong>', false)->assertSee('<li>satu</li>', false);
+        $this->assertStringContainsString('<ul>', $post->bodyForEditor());
+        $this->assertSame('Paragraf tebal. satu dua', $post->summary());
     }
 
     public function test_sampul_dan_foto_kegiatan(): void

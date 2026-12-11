@@ -11,7 +11,7 @@ use Throwable;
 
 /**
  * Mengambil postingan terbaru dari Halaman Facebook dan Instagram sekolah.
- * Postingan baru masuk antrean (pending) dan baru tampil setelah disetujui Editor.
+ * Postingan baru langsung tampil (bawaan), atau masuk antrean jika "tayang otomatis" dimatikan.
  */
 class SocialSync
 {
@@ -63,7 +63,7 @@ class SocialSync
         $post->fill($data);
 
         if (! $post->exists) {
-            $post->status = SocialPost::PENDING;
+            $post->status = SocialPost::autoPublish() ? SocialPost::APPROVED : SocialPost::PENDING;
             $post->images = $images();
             $post->save();
             $result['new']++;

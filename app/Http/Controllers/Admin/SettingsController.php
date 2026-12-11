@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Page;
+use App\Support\ErrorPages;
 use App\Support\HomeSections;
+use App\Support\Seo;
+use App\Support\SiteChrome;
 use App\Support\ImageStore;
 use App\Support\SiteMenu;
 use App\Support\Theme;
@@ -23,6 +26,9 @@ class SettingsController extends Controller
     public const SECTIONS = [
         'identitas' => ['Identitas & logo', 'Nama, data resmi, dan logo sekolah'],
         'kontak' => ['Kontak & media sosial', 'Alamat, telepon, peta, dan akun resmi'],
+        'header' => ['Header', 'Keterangan di bawah nama dan tombol di atas'],
+        'footer' => ['Footer & kredit', 'Isi bagian bawah, hak cipta, dan kredit'],
+        'pengumuman' => ['Bar pengumuman', 'Pesan penting di atas header'],
         'beranda' => ['Beranda', 'Judul besar dan kalimat pembuka'],
         'susunan-beranda' => ['Susunan beranda', 'Urutan, judul, dan tampil/sembunyi blok'],
         'menu' => ['Menu navigasi', 'Menu di atas, di HP, dan di footer'],
@@ -32,6 +38,8 @@ class SettingsController extends Controller
         'program' => ['Program sekolah', 'Program unggulan dan tema Jumat Bermakna'],
         'data-sekolah' => ['Data sekolah', 'Jumlah murid, rombel, dan sarana'],
         'kategori' => ['Kategori kabar', 'Pengelompokan Kegiatan & Berita'],
+        'seo' => ['SEO & Google', 'Judul, deskripsi, Search Console, GA4'],
+        'halaman-error' => ['Halaman error', 'Pesan saat halaman tidak ditemukan atau gangguan'],
         'tampilan' => ['Tampilan & privasi', 'Apa yang boleh tampil di website'],
         'halaman-hukum' => ['Kebijakan & syarat', 'Kebijakan Privasi dan Syarat Layanan'],
     ];
@@ -51,11 +59,20 @@ class SettingsController extends Controller
         ]);
     }
 
+    /** Contoh halaman 500/503 seperti yang dilihat pengunjung. */
+    public function previewError(int $code): \Illuminate\Http\Response
+    {
+        return response()->view('errors.layout', ['code' => $code]);
+    }
+
     public function update(Request $request, string $section): RedirectResponse
     {
         abort_unless(isset(self::SECTIONS[$section]), 404);
 
         $this->{Str::camel('save-'.$section)}($request);
+        if (in_array($section, ['identitas', 'tema', 'halaman-error'], true)) {
+            ErrorPages::sync();
+        }
         ActivityLog::record('settings_updated', 'Mengubah pengaturan: '.self::SECTIONS[$section][0]);
 
         return redirect()->route('admin.settings.edit', $section)->with('success', self::SECTIONS[$section][0].' tersimpan. Perubahan langsung tampil di website.');
@@ -354,6 +371,194 @@ class SettingsController extends Controller
         }
 
         $this->settings->set('theme', ['primary' => $data['primary'], 'accent' => $data['accent']]);
+    }
+
+    private function saveHeader(Request $request): void
+    {
+        $data = $request->validate([
+            'subtitle_mode' => ['required', Rule::in(['location', 'custom', 'none'])],
+            'subtitle' => ['nullable', 'required_if:subtitle_mode,custom', 'string', 'max:80'],
+            'sticky' => ['nullable', 'boolean'],
+            'cta_show' => ['nullable', 'boolean'],
+            'cta_label' => ['nullable', 'required_if:cta_show,1', 'string', 'max:30'],
+            'cta_target' => ['required', 'string', 'max:20'],
+            'cta_url' => ['nullable', 'string', 'max:255'],
+            'drawer_call' => ['nullable', 'boolean'],
+        ], ['subtitle.required_if' => 'Isi keterangan, atau pilih pilihan lain.', 'cta_label.required_if' => 'Isi tulisan tombol, atau matikan tombolnya.'],
+            ['cta_label' => 'tulisan tombol', 'cta_url' => 'tautan tombol']);
+
+        $target = $data['cta_target'];
+        if (! in_array($target, ['phone', 'whatsapp', 'contact', 'url'], true)
+            && ! (str_starts_with($target, 'page:') && Page::whereKey((int) substr($target, 5))->exists())) {
+            throw ValidationException::withMessages(['cta_target' => 'Tujuan tombol tidak dikenal.']);
+        }
+        if ($target === 'url' && $request->boolean('cta_show') && ! SiteChrome::isSafeLink($data['cta_url'] ?? null)) {
+            throw ValidationException::withMessages(['cta_url' => 'Tulis tautan yang diawali https:// atau alamat di website ini (misalnya /spmb).']);
+        }
+
+        $this->settings->set('header', [
+            'subtitle_mode' => $data['subtitle_mode'],
+            'subtitle' => $data['subtitle'] ?? null,
+            'sticky' => $request->boolean('sticky'),
+            'cta_show' => $request->boolean('cta_show'),
+            'cta_label' => $data['cta_label'] ?? null,
+            'cta_target' => $target,
+            'cta_url' => $data['cta_url'] ?? null,
+            'drawer_call' => $request->boolean('drawer_call'),
+        ]);
+    }
+
+    private function saveFooter(Request $request): void
+    {
+        $data = $request->validate([
+            'about' => ['nullable', 'string', 'max:300'],
+            'nav_title' => ['nullable', 'string', 'max:40'],
+            'contact_title' => ['nullable', 'string', 'max:40'],
+            'links_title' => ['nullable', 'string', 'max:40'],
+            'links' => ['nullable', 'array', 'max:8'],
+            'links.*.label' => ['nullable', 'string', 'max:60'],
+            'links.*.url' => ['nullable', 'string', 'max:255'],
+            'copyright' => ['nullable', 'string', 'max:150'],
+            'credit_prefix' => ['nullable', 'string', 'max:60'],
+            'credit_name' => ['nullable', 'required_if:credit_show,1', 'string', 'max:80'],
+            'credit_url' => ['nullable', 'string', 'max:255'],
+        ], ['credit_name.required_if' => 'Isi nama pengelola, atau matikan baris kredit.', 'links.max' => 'Paling banyak 8 tautan.']);
+
+        $links = [];
+        foreach ($data['links'] ?? [] as $i => $link) {
+            if (blank($link['label'] ?? null) && blank($link['url'] ?? null)) {
+                continue;
+            }
+            if (blank($link['label'] ?? null) || ! SiteChrome::isSafeLink($link['url'] ?? null)) {
+                throw ValidationException::withMessages(["links.$i.url" => 'Setiap tautan perlu nama dan alamat yang diawali https:// atau / (halaman di website ini).']);
+            }
+            $links[] = ['label' => trim($link['label']), 'url' => trim($link['url'])];
+        }
+        if (filled($data['credit_url'] ?? null) && ! SiteChrome::isSafeLink($data['credit_url'])) {
+            throw ValidationException::withMessages(['credit_url' => 'Tautan kredit harus diawali https://']);
+        }
+
+        $bool = fn ($k) => $request->boolean($k);
+        $this->settings->set('footer', [
+            'show_logo' => $bool('show_logo'),
+            'about' => $data['about'] ?? null,
+            'show_address' => $bool('show_address'),
+            'show_identity' => $bool('show_identity'),
+            'show_nav' => $bool('show_nav'),
+            'nav_title' => ($data['nav_title'] ?? null) ?: SiteChrome::FOOTER['nav_title'],
+            'show_contact' => $bool('show_contact'),
+            'contact_title' => ($data['contact_title'] ?? null) ?: SiteChrome::FOOTER['contact_title'],
+            'show_socials' => $bool('show_socials'),
+            'links_title' => ($data['links_title'] ?? null) ?: SiteChrome::FOOTER['links_title'],
+            'links' => $links,
+            'copyright' => $data['copyright'] ?? '',
+            'show_source' => $bool('show_source'),
+            'credit_show' => $bool('credit_show'),
+            'credit_prefix' => $data['credit_prefix'] ?? '',
+            'credit_name' => $data['credit_name'] ?? null,
+            'credit_url' => $data['credit_url'] ?? null,
+        ]);
+    }
+
+    private function savePengumuman(Request $request): void
+    {
+        $data = $request->validate([
+            'enabled' => ['nullable', 'boolean'],
+            'message' => ['nullable', 'required_if:enabled,1', 'string', 'max:200'],
+            'link_label' => ['nullable', 'required_with:link_url', 'string', 'max:40'],
+            'link_url' => ['nullable', 'string', 'max:255'],
+            'style' => ['required', Rule::in(array_keys(SiteChrome::STYLES))],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after:starts_at'],
+            'dismissible' => ['nullable', 'boolean'],
+            'scope' => ['required', Rule::in(['all', 'home'])],
+        ], [
+            'message.required_if' => 'Tulis isi pengumuman, atau matikan bar pengumuman.',
+            'link_label.required_with' => 'Isi tulisan tautan, misalnya “Selengkapnya”.',
+            'ends_at.after' => 'Waktu selesai harus setelah waktu mulai.',
+        ], ['message' => 'isi pengumuman', 'starts_at' => 'waktu mulai', 'ends_at' => 'waktu selesai']);
+
+        if (filled($data['link_url'] ?? null) && ! SiteChrome::isSafeLink($data['link_url'])) {
+            throw ValidationException::withMessages(['link_url' => 'Tulis tautan yang diawali https:// atau alamat di website ini (misalnya /spmb).']);
+        }
+
+        $this->settings->set('announcement', [
+            'enabled' => $request->boolean('enabled'),
+            'message' => isset($data['message']) ? trim($data['message']) : null,
+            'link_label' => $data['link_label'] ?? null,
+            'link_url' => $data['link_url'] ?? null,
+            'style' => $data['style'],
+            'starts_at' => isset($data['starts_at']) ? \Illuminate\Support\Carbon::parse($data['starts_at'])->format('Y-m-d H:i') : null,
+            'ends_at' => isset($data['ends_at']) ? \Illuminate\Support\Carbon::parse($data['ends_at'])->format('Y-m-d H:i') : null,
+            'dismissible' => $request->boolean('dismissible'),
+            'scope' => $data['scope'],
+        ]);
+    }
+
+    private function saveSeo(Request $request): void
+    {
+        $request->merge([
+            'ga4_id' => strtoupper(trim((string) $request->input('ga4_id'))),
+            'google_verification' => $this->verificationToken($request->input('google_verification')),
+            'bing_verification' => $this->verificationToken($request->input('bing_verification')),
+        ]);
+        $data = $request->validate([
+            'title_format' => ['required', 'string', 'max:80', 'regex:/\{judul\}/'],
+            'home_title' => ['nullable', 'string', 'max:70'],
+            'description' => ['nullable', 'string', 'max:300'],
+            'share_image' => ImageStore::rules(),
+            'remove_share_image' => ['nullable', 'boolean'],
+            'google_verification' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'bing_verification' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'ga4_id' => ['nullable', 'regex:/^G-[A-Z0-9]{4,16}$/'],
+            'indexing' => ['nullable', 'boolean'],
+        ], [
+            'title_format.regex' => 'Format judul harus memuat {judul}.',
+            'ga4_id.regex' => 'ID pengukuran GA4 berbentuk G-XXXXXXXXXX.',
+            'google_verification.regex' => 'Tempel kode verifikasi saja (huruf, angka, - dan _), atau seluruh tag meta dari Google.',
+            'bing_verification.regex' => 'Tempel kode verifikasi saja, atau seluruh tag meta dari Bing.',
+        ], ['title_format' => 'format judul', 'home_title' => 'judul beranda', 'description' => 'deskripsi', 'share_image' => 'gambar bagikan']);
+
+        $seo = $this->settings->get('seo', []);
+        $old = $seo['share_image'] ?? null;
+        if ($request->hasFile('share_image')) {
+            $seo['share_image'] = $this->images->store($request->file('share_image'), 'branding', 1200, 630, 1200 / 630, 0.45, 'webp');
+        } elseif ($request->boolean('remove_share_image')) {
+            $seo['share_image'] = null;
+        }
+        if ($old && $old !== ($seo['share_image'] ?? null)) {
+            $this->images->delete($old);
+        }
+
+        foreach (['title_format', 'home_title', 'description', 'google_verification', 'bing_verification', 'ga4_id'] as $key) {
+            $seo[$key] = filled($data[$key] ?? null) ? trim($data[$key]) : null;
+        }
+        $seo['indexing'] = $request->boolean('indexing');
+        $this->settings->set('seo', $seo);
+    }
+
+    /** Terima kode saja atau seluruh tag meta yang ditempel dari Google/Bing. */
+    private function verificationToken(mixed $value): ?string
+    {
+        $value = trim((string) $value);
+        if (preg_match('/content=["\']([^"\']+)["\']/', $value, $m)) {
+            $value = $m[1];
+        }
+
+        return $value === '' ? null : $value;
+    }
+
+    private function saveHalamanError(Request $request): void
+    {
+        $rules = [];
+        foreach (ErrorPages::EDITABLE as $code) {
+            $rules["pages.$code.title"] = ['required', 'string', 'max:80'];
+            $rules["pages.$code.message"] = ['required', 'string', 'max:400'];
+            $rules["pages.$code.button"] = ['required', 'string', 'max:30'];
+        }
+        $data = $request->validate($rules, ['required' => 'Bagian ini wajib diisi.']);
+
+        $this->settings->set('errors', collect($data['pages'])->map(fn ($p) => array_map('trim', $p))->all());
     }
 
     private function saveHalamanHukum(Request $request): void

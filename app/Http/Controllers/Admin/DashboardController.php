@@ -26,6 +26,9 @@ class DashboardController extends Controller
                 ? Post::with('author')->where('status', 'pending')->oldest('submitted_at')->limit(5)->get()
                 : Post::where('author_id', $user->id)->where('status', '!=', 'published')->latest('updated_at')->limit(5)->get(),
             'publishedCount' => Post::public()->when(! $user->can('manage-content'), fn ($q) => $q->where('author_id', $user->id))->count(),
+            'visits' => $user->can('manage-content')
+                ? \Illuminate\Support\Facades\DB::table('page_views')->where('day', '>=', now()->subDays(6)->toDateString())->selectRaw('count(*) as views, count(distinct visitor) as visitors')->first()
+                : null,
             'recentActivity' => ActivityLog::with('user')
                 ->when(! $user->can('view-activity-log'), fn ($q) => $q->where('user_id', $user->id))
                 ->latest('created_at')->limit(6)->get(),

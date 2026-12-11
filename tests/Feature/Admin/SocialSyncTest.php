@@ -155,7 +155,7 @@ class SocialSyncTest extends TestCase
         $this->assertSame('B', SocialConnection::meta()->page_token);
     }
 
-    public function test_sinkron_mengambil_postingan_ke_antrean_tanpa_duplikat(): void
+    public function test_sinkron_mengambil_postingan_langsung_tayang_tanpa_duplikat(): void
     {
         $this->connected();
         $this->fakeMeta();
@@ -163,7 +163,7 @@ class SocialSyncTest extends TestCase
         $this->artisan('sosmed:sinkron')->assertSuccessful();
 
         $this->assertSame(5, SocialPost::count()); // FB tanpa teks dan gambar dilewati
-        $this->assertSame(5, SocialPost::where('status', 'pending')->count());
+        $this->assertSame(5, SocialPost::where('status', 'approved')->count());
 
         $carousel = SocialPost::where('external_id', 'ig2')->first();
         $this->assertCount(2, $carousel->images);
@@ -180,11 +180,32 @@ class SocialSyncTest extends TestCase
         $this->assertSame(5, SocialPost::count());
     }
 
-    public function test_postingan_tampil_setelah_disetujui(): void
+    public function test_postingan_tampil_otomatis_di_bagian_media_sosial_dan_bisa_disembunyikan(): void
     {
         $this->connected();
         $this->fakeMeta();
         $this->artisan('sosmed:sinkron');
+
+        $this->get('/kegiatan')->assertSee('Media sosial')->assertSee('Semua postingan media sosial')->assertSee('/kegiatan/media-sosial', false);
+        $this->get('/kegiatan/media-sosial')->assertOk()->assertSee('Upacara Hari Guru')->assertSee('Class meeting');
+        $this->get('/kegiatan/media-sosial?dari=facebook')->assertOk()->assertSee('Pengumuman libur semester.')->assertDontSee('Upacara Hari Guru');
+
+        $editor = User::factory()->editor()->withTwoFactor()->create();
+        $this->actingAs($editor)->get('/admin/media-sosial')->assertOk()->assertSee('Tayang otomatis');
+        $this->post('/admin/media-sosial/tinjau', ['one' => 'hide:'.SocialPost::where('external_id', 'ig2')->value('id')]);
+        auth()->logout();
+        $this->get('/kegiatan/media-sosial')->assertDontSee('Class meeting');
+    }
+
+    public function test_postingan_tampil_setelah_disetujui_jika_tayang_otomatis_dimatikan(): void
+    {
+        $this->connected();
+        $this->fakeMeta();
+        $editor = User::factory()->editor()->withTwoFactor()->create();
+        $this->actingAs($editor)->post('/admin/media-sosial/opsi', ['auto_publish' => 0])->assertSessionHas('success');
+        auth()->logout();
+        $this->artisan('sosmed:sinkron');
+        $this->assertSame(5, SocialPost::where('status', 'pending')->count());
 
         $this->get('/')->assertDontSee('Dari media sosial');
 

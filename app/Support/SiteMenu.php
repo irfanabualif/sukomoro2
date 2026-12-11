@@ -18,7 +18,11 @@ class SiteMenu
         'gallery' => ['Galeri', 'gallery.index', 'image'],
         'staff' => ['Guru & Karyawan', 'staff', 'users'],
         'contact' => ['Kontak', 'home#kontak', 'call'],
+        'social' => ['Media Sosial', 'news.social', 'share'],
     ];
+
+    /** Pilihan yang tersedia tetapi tidak masuk menu bawaan. */
+    private const OPTIONAL = ['social'];
 
     public const MAX = 8;
 
@@ -30,7 +34,7 @@ class SiteMenu
             return $saved;
         }
 
-        return collect(self::BUILT_IN)->map(fn ($v, $k) => ['type' => 'route', 'value' => $k, 'label' => $v[0], 'bottom' => $k !== 'staff'])->values()->all();
+        return collect(self::BUILT_IN)->except(self::OPTIONAL)->map(fn ($v, $k) => ['type' => 'route', 'value' => $k, 'label' => $v[0], 'bottom' => $k !== 'staff'])->values()->all();
     }
 
     /** @return array<int, array{0:string, 1:string, 2:bool, 3:string, 4:bool, 5:bool}> [label, href, aktif, ikon, keluar, navigasi bawah] */

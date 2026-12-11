@@ -40,6 +40,22 @@
     @case('award')<circle cx="12" cy="8" r="6"/><path d="M8.2 13.2 7 22l5-3 5 3-1.2-8.8"/>@break
     @case('target')<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>@break
     @case('quote')<path d="M7 7h4v4c0 3-1.5 5-4 6M15 7h4v4c0 3-1.5 5-4 6"/>@break
+    @case('link')<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>@break
+    @case('unlink')<path d="m18.8 13.2 1.7-1.7a5 5 0 0 0-7-7l-1.7 1.7M5.2 10.8l-1.7 1.7a5 5 0 0 0 7 7l1.7-1.7M8 2v3M2 8h3M16 22v-3M22 16h-3"/>@break
+    @case('list-ordered')<path d="M10 6h11M10 12h11M10 18h11M4 4h1v5M4 9h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>@break
+    @case('align-left')<path d="M3 6h18M3 10h12M3 14h18M3 18h12"/>@break
+    @case('align-center')<path d="M3 6h18M6 10h12M3 14h18M6 18h12"/>@break
+    @case('align-right')<path d="M3 6h18M9 10h12M3 14h18M9 18h12"/>@break
+    @case('align-justify')<path d="M3 6h18M3 10h18M3 14h18M3 18h18"/>@break
+    @case('table')<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>@break
+    @case('video')<rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/>@break
+    @case('minus')<path d="M4 12h16"/>@break
+    @case('undo')<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>@break
+    @case('redo')<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>@break
+    @case('eraser')<path d="m7 21-4-4a2 2 0 0 1 0-2.8L13.2 4a2 2 0 0 1 2.8 0l5 5a2 2 0 0 1 0 2.8L12 21M7 21h14M9 10l6 6"/>@break
+    @case('highlight')<path d="m9 11-6 6v3h9l3-3M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>@break
+    @case('chart')<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/>@break
+    @case('megaphone')<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1zM17 8a5 5 0 0 1 0 8M20 5a9 9 0 0 1 0 14"/>@break
     @case('arrow-right')<path d="M5 12h14M13 6l6 6-6 6"/>@break
 @endswitch
 </svg>

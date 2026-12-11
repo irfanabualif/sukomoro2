@@ -26,6 +26,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+        $middleware->web(append: [\App\Http\Middleware\RecordPageView::class]);
+        // Catatan klik dikirim lewat navigator.sendBeacon tanpa token formulir; isinya hanya statistik.
+        $middleware->validateCsrfTokens(except: ['t/klik']);
         // Hosting cPanel berada di balik proxy; percayai header HTTPS-nya.
         $middleware->trustProxies(at: '*');
         $middleware->alias([

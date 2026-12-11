@@ -19,6 +19,12 @@ class SocialPost extends Model
         return ['images' => 'array', 'posted_at' => 'datetime', 'reviewed_at' => 'datetime'];
     }
 
+    /** Postingan baru langsung tampil di website, kecuali dimatikan Editor. */
+    public static function autoPublish(): bool
+    {
+        return (bool) setting('social_feed.auto_publish', true);
+    }
+
     public function scopeApproved(Builder $query): void
     {
         $query->where('status', self::APPROVED)->orderByDesc('posted_at');

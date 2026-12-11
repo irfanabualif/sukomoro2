@@ -1,9 +1,14 @@
 @php
     use App\Models\SocialPost;
-    $tabs = [SocialPost::PENDING => 'Antrean', SocialPost::APPROVED => 'Tampil di website', SocialPost::HIDDEN => 'Disembunyikan'];
+    $auto = SocialPost::autoPublish();
+    $tabs = array_filter([
+        SocialPost::APPROVED => 'Tampil di website',
+        SocialPost::PENDING => ! $auto || ($counts[SocialPost::PENDING] ?? 0) > 0 ? 'Antrean' : null,
+        SocialPost::HIDDEN => 'Disembunyikan',
+    ]);
     $isAdmin = auth()->user()->can('manage-users');
 @endphp
-<x-layouts.admin title="Media Sosial" subtitle="Postingan Instagram & Facebook sekolah yang tampil di website">
+<x-layouts.admin title="Media Sosial" subtitle="Bagian dari Kegiatan & Berita · postingan Instagram & Facebook sekolah">
     <x-slot:actions>
         @if ($connection->isConnected())
             <form method="POST" action="{{ route('admin.social.sync') }}" x-data="{ busy: false }" @submit="busy = true">
@@ -22,7 +27,7 @@
     @if (! $connection->isConnected())
         <section class="card mb-6 p-6 sm:p-8">
             <h2 class="text-lg font-extrabold text-navy-800">Instagram & Facebook belum disambungkan</h2>
-            <p class="mt-1 max-w-2xl text-sm leading-relaxed text-muted">Setelah tersambung, postingan baru dari Halaman Facebook dan Instagram sekolah diambil otomatis setiap 30 menit dan masuk ke antrean ini. Postingan baru tampil di website setelah Anda menyetujuinya.</p>
+            <p class="mt-1 max-w-2xl text-sm leading-relaxed text-muted">Setelah tersambung, postingan baru dari Halaman Facebook dan Instagram sekolah diambil otomatis setiap 30 menit dan langsung tampil di bagian Kegiatan › Media sosial di website. Postingan yang tidak cocok bisa disembunyikan kapan saja.</p>
             @if ($isAdmin)
                 <a href="{{ route('admin.social.setup') }}" class="btn-navy mt-5 inline-flex h-11 items-center rounded-xl px-5 text-sm font-bold text-white">Siapkan sambungan</a>
             @else
@@ -48,6 +53,17 @@
             </div>
         @endunless
     @endif
+
+    {{-- Tayang otomatis --}}
+    <form method="POST" action="{{ route('admin.social.options') }}" class="mb-5 flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5" x-data>
+        @csrf
+        <input type="hidden" name="auto_publish" value="{{ $auto ? 0 : 1 }}">
+        <div>
+            <p class="font-bold text-navy-800">Tayang otomatis: <span class="{{ $auto ? 'text-emerald-700' : 'text-gold-700' }}">{{ $auto ? 'Aktif' : 'Nonaktif' }}</span></p>
+            <p class="text-sm text-muted">{{ $auto ? 'Postingan baru langsung tampil di website. Sembunyikan yang tidak cocok dari daftar di bawah.' : 'Postingan baru masuk antrean dan tampil setelah Anda setujui.' }}</p>
+        </div>
+        <button type="submit" class="h-11 shrink-0 rounded-xl border border-[#C9D2DE] bg-white px-4 text-sm font-bold text-navy-800 hover:bg-canvas">{{ $auto ? 'Minta persetujuan dulu' : 'Nyalakan tayang otomatis' }}</button>
+    </form>
 
     <nav class="swipe -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="Saring status">
         @foreach ($tabs as $key => $label)

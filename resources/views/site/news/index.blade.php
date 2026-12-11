@@ -2,6 +2,7 @@
     <x-site.page-hero eyebrow="Kabar sekolah" title="Kegiatan & Berita" lead="Cerita kegiatan, prestasi murid, dan pengumuman resmi sekolah." />
 
     <div class="container-site pb-16 lg:pb-24">
+        @include('site.news._switch')
         @if ($categories->count() > 1)
             <nav class="swipe -mx-4 flex gap-2 overflow-x-auto border-b border-line px-4 py-5 sm:mx-0 sm:px-0" aria-label="Kategori">
                 @foreach ([null, ...$categories] as $cat)
@@ -43,6 +44,7 @@
                 <p class="section-no"><span>&rarr;</span> Dari media sosial</p>
                 <h2 id="sosmed-h" class="display mt-3 text-[28px] lg:text-[36px]">Kabar harian dari Instagram dan Facebook.</h2>
                 <x-site.social-strip :posts="$social" class="mt-8" />
+                <a href="{{ route('news.social') }}" class="btn-navy mt-8 inline-flex h-12 items-center gap-2 rounded-full px-6 text-[15px] font-bold text-white">Semua postingan media sosial <x-ui.icon name="arrow-right" class="size-4" /></a>
             </section>
         @endif
     </div>

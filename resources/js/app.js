@@ -4,52 +4,105 @@ import { enhanceResizeInputs, shrinkImage } from './images';
 
 window.Alpine = Alpine;
 
-// Editor tulisan sederhana: tombol format menyisipkan tanda Markdown, tab Pratinjau dirender server.
-Alpine.data('postEditor', (renderUrl) => ({
-    tab: 'write',
-    html: '',
-    loading: false,
-    area() { return this.$refs.body; },
-    wrap(before, after = before, placeholder = 'teks') {
-        const el = this.area();
-        const { selectionStart: s, selectionEnd: e, value } = el;
-        const picked = value.slice(s, e) || placeholder;
-        el.setRangeText(before + picked + after, s, e, 'end');
-        el.setSelectionRange(s + before.length, s + before.length + picked.length);
-        el.focus();
-        el.dispatchEvent(new Event('input'));
-    },
-    prefix(mark) {
-        const el = this.area();
-        const { selectionStart: s, selectionEnd: e, value } = el;
-        const lineStart = value.lastIndexOf('\n', s - 1) + 1;
-        const block = value.slice(lineStart, e) || 'teks';
-        let n = 0;
-        const next = block.split('\n').map((line) => (mark === '1. ' ? `${++n}. ` : mark) + line.replace(/^(#{1,3} |> |- |\d+\. )/, '')).join('\n');
-        el.setRangeText(next, lineStart, Math.max(e, lineStart + (value.slice(lineStart, e) ? block.length : 0)), 'end');
-        el.focus();
-        el.dispatchEvent(new Event('input'));
-    },
-    link() {
-        const url = window.prompt('Alamat tautan (diawali https://)', 'https://');
-        if (url && /^https?:\/\//.test(url)) this.wrap('[', `](${url})`, 'teks tautan');
-    },
-    async preview() {
-        this.tab = 'preview';
-        this.loading = true;
-        try {
-            const res = await fetch(renderUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' },
-                body: JSON.stringify({ body: this.area().value }),
+// Editor tulisan bergaya pengolah kata. Instans editor disimpan di luar data Alpine (bukan reaktif).
+Alpine.data('richEditor', (uploadUrl) => {
+    let editor = null;
+    return {
+        ready: false,
+        state: {},
+        words: 0,
+        dialog: null,          // 'link' | 'video' | 'image' | null
+        linkUrl: '',
+        videoUrl: '',
+        imageAlt: '',
+        uploading: false,
+        error: '',
+        async init() {
+            const { createEditor } = await import('./editor');
+            const field = this.$refs.input;
+            editor = createEditor({
+                element: this.$refs.editor,
+                content: field.value,
+                placeholder: 'Ceritakan apa, siapa, kapan, dan di mana…',
+                onUpdate: (ed, selectionOnly = false) => {
+                    if (!selectionOnly) field.value = ed.isEmpty ? '' : ed.getHTML();
+                    this.refresh(ed);
+                },
             });
-            this.html = res.ok ? (await res.json()).html : '<p>Pratinjau gagal dimuat. Coba lagi.</p>';
-        } catch {
-            this.html = '<p>Pratinjau gagal dimuat. Periksa koneksi internet.</p>';
-        }
-        this.loading = false;
-    },
-}));
+            this.refresh(editor);
+            this.ready = true;
+        },
+        destroy() { editor?.destroy(); },
+        refresh(ed) {
+            const a = (name, attrs) => ed.isActive(name, attrs);
+            this.state = {
+                bold: a('bold'), italic: a('italic'), underline: a('underline'), strike: a('strike'), highlight: a('highlight'),
+                h2: a('heading', { level: 2 }), h3: a('heading', { level: 3 }), h4: a('heading', { level: 4 }),
+                bullet: a('bulletList'), ordered: a('orderedList'), quote: a('blockquote'), link: a('link'),
+                left: ed.isActive({ textAlign: 'left' }), center: ed.isActive({ textAlign: 'center' }),
+                right: ed.isActive({ textAlign: 'right' }), justify: ed.isActive({ textAlign: 'justify' }),
+                table: a('table'), canUndo: ed.can().undo(), canRedo: ed.can().redo(),
+                block: a('heading', { level: 2 }) ? 'h2' : a('heading', { level: 3 }) ? 'h3' : a('heading', { level: 4 }) ? 'h4' : 'p',
+            };
+            this.words = ed.storage.characterCount?.words() ?? 0;
+        },
+        run(fn) { fn(editor.chain().focus()).run(); },
+        setBlock(value) {
+            this.run((c) => (value === 'p' ? c.setParagraph() : c.setHeading({ level: Number(value.slice(1)) })));
+        },
+        openLink() {
+            this.linkUrl = editor.getAttributes('link').href ?? '';
+            this.error = '';
+            this.dialog = 'link';
+            this.$nextTick(() => this.$refs.linkInput?.focus());
+        },
+        saveLink() {
+            let url = this.linkUrl.trim();
+            if (url === '') { this.run((c) => c.extendMarkRange('link').unsetLink()); this.dialog = null; return; }
+            if (/^[\w.-]+\.[a-z]{2,}(\/.*)?$/i.test(url)) url = 'https://' + url;
+            if (/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(url)) url = 'mailto:' + url;
+            if (!/^(https?:\/\/|mailto:|tel:|\/(?!\/))/i.test(url)) { this.error = 'Tulis alamat lengkap, misalnya https://kemendikdasmen.go.id'; return; }
+            const { empty } = editor.state.selection;
+            if (empty && !editor.isActive('link')) {
+                this.run((c) => c.insertContent({ type: 'text', text: url.replace(/^(https?:\/\/|mailto:|tel:)/, ''), marks: [{ type: 'link', attrs: { href: url } }] }));
+            } else {
+                this.run((c) => c.extendMarkRange('link').setLink({ href: url }));
+            }
+            this.dialog = null;
+        },
+        saveVideo() {
+            const ok = editor.chain().focus().setYoutubeVideo({ src: this.videoUrl.trim() }).run();
+            if (!ok) { this.error = 'Tautan YouTube tidak dikenali. Salin alamat dari tombol Bagikan di YouTube.'; return; }
+            this.videoUrl = '';
+            this.dialog = null;
+        },
+        async uploadImage(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            this.uploading = true;
+            this.error = '';
+            try {
+                const body = new FormData();
+                body.append('image', await shrinkImage(file));
+                const res = await fetch(uploadUrl, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' },
+                    body,
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.errors?.image?.[0] ?? data.message ?? (res.status === 413 ? 'Gambar terlalu besar.' : 'Gagal mengunggah gambar.'));
+                this.run((c) => c.setImage({ src: data.url, alt: this.imageAlt.trim() }));
+                this.imageAlt = '';
+                this.dialog = null;
+            } catch (e) {
+                this.error = e.message;
+            }
+            this.uploading = false;
+        },
+        insertTable() { this.run((c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true })); },
+    };
+});
 
 // Pratinjau foto yang baru dipilih sebelum diunggah.
 Alpine.data('photoPicker', () => ({
@@ -304,3 +357,29 @@ if (!reduceMotion && parallax.length) {
         if (!ticking) { requestAnimationFrame(update); ticking = true; }
     }, { passive: true });
 }
+
+// Statistik klik: tautan keluar, unduhan berkas, telepon, WhatsApp, email, dan tombol bertanda data-track-label.
+(() => {
+    const endpoint = document.body?.dataset.track;
+    if (!endpoint || !navigator.sendBeacon) return;
+    const fileExt = /\.(pdf|docx?|xlsx?|pptx?|zip|rar|jpe?g|png)(\?|$)/i;
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest?.('a[href]');
+        if (!link) return;
+        const href = link.getAttribute('href') || '';
+        let kind = null;
+        if (href.startsWith('tel:')) kind = 'telepon';
+        else if (href.startsWith('mailto:')) kind = 'email';
+        else if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(href)) kind = 'whatsapp';
+        else if (fileExt.test(link.pathname || '') || link.hasAttribute('download')) kind = 'unduhan';
+        else if (link.host && link.host !== location.host) kind = 'keluar';
+        else if (link.dataset.trackLabel) kind = 'tombol';
+        if (!kind) return;
+        const body = new FormData();
+        body.append('kind', kind);
+        body.append('target', link.href || href);
+        body.append('label', (link.dataset.trackLabel || link.textContent || '').trim().slice(0, 200));
+        body.append('page', location.pathname);
+        navigator.sendBeacon(endpoint, body);
+    }, { capture: true });
+})();

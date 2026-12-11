@@ -26,9 +26,20 @@ class NewsController extends Controller
         $posts = $query->when($featured, fn ($q) => $q->whereKeyNot($featured->id))
             ->latest('published_at')->paginate(12)->withQueryString();
 
-        $social = ! $category && $posts->onFirstPage() ? SocialPost::approved()->limit(8)->get() : collect();
+        $social = ! $category && $posts->onFirstPage() ? SocialPost::approved()->limit(4)->get() : collect();
+        $hasSocial = SocialPost::where('status', SocialPost::APPROVED)->exists();
 
-        return view('site.news.index', compact('posts', 'featured', 'categories', 'category', 'social'));
+        return view('site.news.index', compact('posts', 'featured', 'categories', 'category', 'social', 'hasSocial'));
+    }
+
+    /** Bagian khusus postingan Instagram & Facebook sekolah. */
+    public function social(Request $request): View
+    {
+        $platform = in_array($request->query('dari'), ['instagram', 'facebook'], true) ? $request->query('dari') : null;
+        $platforms = SocialPost::where('status', SocialPost::APPROVED)->distinct()->pluck('platform');
+        $posts = SocialPost::approved()->when($platform, fn ($q) => $q->where('platform', $platform))->paginate(24)->withQueryString();
+
+        return view('site.news.social', ['posts' => $posts, 'platform' => $platform, 'platforms' => $platforms, 'hasSocial' => true]);
     }
 
     public function show(string $slug): View

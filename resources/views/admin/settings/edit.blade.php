@@ -25,7 +25,7 @@
             </div>
             <div class="sticky bottom-[76px] z-20 mt-5 flex items-center justify-between gap-3 rounded-2xl border border-line bg-white/95 p-3 shadow-[0_10px_30px_-12px_color-mix(in_srgb,var(--color-navy-800)_25%,transparent)] backdrop-blur lg:bottom-4">
                 <a href="{{ url('/') }}" target="_blank" rel="noopener" class="hidden items-center gap-1.5 pl-2 text-sm font-semibold text-navy-700 hover:underline sm:inline-flex">Lihat website <x-ui.icon name="external" class="size-3.5" /></a>
-                <button type="submit" class="btn-navy h-12 w-full rounded-xl px-6 text-[15px] font-bold text-white sm:w-auto">Simpan {{ strtolower($sections[$section][0]) }}</button>
+                <button type="submit" class="btn-navy h-12 w-full rounded-xl px-6 text-[15px] font-bold text-white sm:w-auto">Simpan {{ preg_match('/^\p{Lu}{2}/u', $sections[$section][0]) ? $sections[$section][0] : mb_strtolower($sections[$section][0]) }}</button>
             </div>
         </form>
     </div>

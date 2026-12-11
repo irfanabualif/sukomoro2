@@ -1,13 +1,13 @@
-{{-- Postingan Instagram/Facebook yang sudah disetujui Editor. Geser di HP, grid di desktop. --}}
-@props(['posts'])
+{{-- Postingan Instagram/Facebook yang tampil di website. Geser di HP (atau grid jika $grid), grid di desktop. --}}
+@props(['posts', 'grid' => false])
 @php
     $ig = \App\Models\SocialConnection::meta()->ig_username;
     $fb = setting('social.facebook');
 @endphp
 <div {{ $attributes }}>
-    <ul class="swipe -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+    <ul @class(['grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-5 lg:grid-cols-4' => $grid, 'swipe -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4' => ! $grid])>
         @foreach ($posts as $post)
-            <li class="w-[78%] shrink-0 snap-start sm:w-auto" data-reveal style="--d:{{ ($loop->index % 4) * 70 }}ms">
+            <li class="{{ $grid ? 'min-w-0' : 'w-[78%] shrink-0 snap-start sm:w-auto' }}" data-reveal style="--d:{{ ($loop->index % 4) * 70 }}ms">
                 <a href="{{ $post->safePermalink() ?? '#' }}" target="_blank" rel="noopener" class="group block">
                     <span class="portrait relative block aspect-square overflow-hidden rounded-[22px] bg-canvas">
                         @if ($post->cover())

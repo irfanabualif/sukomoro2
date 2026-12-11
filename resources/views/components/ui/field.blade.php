@@ -1,7 +1,8 @@
 @props(['name', 'label', 'type' => 'text', 'value' => null, 'help' => null, 'bag' => 'default', 'autocomplete' => null])
 @php
     $id = $attributes->get('id', 'f-'.$name);
-    $error = $errors->getBag($bag)->first($name);
+    $key = str_replace(['[', ']'], ['.', ''], $name);
+    $error = $errors->getBag($bag)->first($key);
 @endphp
 <div {{ $attributes->only('class') }}>
     <label for="{{ $id }}" class="mb-1.5 block text-sm font-semibold text-ink">{{ $label }}</label>
@@ -19,7 +20,7 @@
             </button>
         </div>
     @else
-        <input id="{{ $id }}" name="{{ $name }}" type="{{ $type }}" value="{{ old($name, $value) }}"
+        <input id="{{ $id }}" name="{{ $name }}" type="{{ $type }}" value="{{ old($key, $value) }}"
                @if ($autocomplete) autocomplete="{{ $autocomplete }}" @endif
                {{ $attributes->except(['class', 'id']) }}
                @if ($error) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif

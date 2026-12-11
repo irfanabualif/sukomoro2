@@ -46,6 +46,15 @@
         @endisset
     </section>
 
+    @if ($visits)
+        <a href="{{ route('admin.stats', ['periode' => 7]) }}" class="card mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 transition hover:border-navy-700/30">
+            <span class="flex items-center gap-2 text-sm font-bold text-navy-800"><x-ui.icon name="chart" class="size-5 text-gold-700" />Website 7 hari terakhir</span>
+            <span class="text-sm text-ink"><strong class="text-lg font-extrabold text-navy-800">{{ number_format($visits->visitors ?? 0, 0, ',', '.') }}</strong> pengunjung</span>
+            <span class="text-sm text-ink"><strong class="text-lg font-extrabold text-navy-800">{{ number_format($visits->views ?? 0, 0, ',', '.') }}</strong> tayangan</span>
+            <span class="ml-auto text-sm font-semibold text-navy-700">Lihat statistik &rarr;</span>
+        </a>
+    @endif
+
     <div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         {{-- Aktivitas terbaru --}}
         <section class="card">

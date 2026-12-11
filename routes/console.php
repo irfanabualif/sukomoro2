@@ -15,3 +15,10 @@ Schedule::call(fn () => Cache::forever('scheduler.heartbeat', now()->toIso8601St
 
 // Postingan Instagram & Facebook masuk antrean Media Sosial.
 Schedule::command('sosmed:sinkron')->everyThirtyMinutes()->withoutOverlapping(20);
+
+// Statistik pengunjung disimpan 13 bulan agar bisa dibandingkan dengan tahun lalu, lalu dihapus.
+Schedule::call(function () {
+    $cutoff = now()->subMonths(13)->toDateString();
+    \Illuminate\Support\Facades\DB::table('page_views')->where('day', '<', $cutoff)->delete();
+    \Illuminate\Support\Facades\DB::table('click_events')->where('day', '<', $cutoff)->delete();
+})->dailyAt('02:30')->name('hapus-statistik-lama');

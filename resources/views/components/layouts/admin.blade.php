@@ -4,17 +4,23 @@
     $pendingPosts = $user->can('manage-content') ? \App\Models\Post::where('status', 'pending')->count() : 0;
     $pendingAlbums = $user->can('manage-content') ? \App\Models\Album::where('status', 'pending')->count() : 0;
     $pendingSocial = $user->can('manage-content') ? \App\Models\SocialPost::where('status', 'pending')->count() : 0;
+    // Sub-menu: [label, route, pola rute yang dianggap aktif, tampil]
+    $postChildren = [
+        ['Semua tulisan', 'admin.posts.index', ['admin.posts.index', 'admin.posts.edit'], true],
+        ['Tulis kabar', 'admin.posts.create', ['admin.posts.create'], true],
+        ['Media sosial', 'admin.social.index', ['admin.social.*'], $user->can('manage-content')],
+    ];
     $nav = [
         ['label' => 'Utama', 'items' => [
             ['Ringkasan', 'admin.dashboard', 'home', true],
+            ['Statistik', 'admin.stats', 'chart', $user->can('manage-content')],
         ]],
         ['label' => 'Konten', 'items' => [
             ['Halaman', 'admin.pages.index', 'file', $user->can('manage-content')],
-            ['Kegiatan & Berita', 'admin.posts.index', 'news', true, $pendingPosts],
+            ['Kegiatan & Berita', 'admin.posts.index', 'news', true, $pendingPosts + $pendingSocial, $postChildren],
             ['Guru & Karyawan', 'admin.staff.index', 'users', $user->can('manage-content')],
             ['Struktur Organisasi', 'admin.structure.edit', 'list', $user->can('manage-content')],
             ['Galeri', 'admin.albums.index', 'image', true, $pendingAlbums],
-            ['Media Sosial', 'admin.social.index', 'share', $user->can('manage-content'), $pendingSocial],
         ]],
         ['label' => 'Sistem', 'items' => [
             ['Pengaturan Situs', 'admin.settings.index', 'settings', $user->can('manage-content')],
@@ -55,18 +61,38 @@
             <p class="px-3 pb-2 pt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-[#8FA2BA] first:pt-0">{{ $group['label'] }}</p>
             <ul class="space-y-0.5">
                 @foreach ($items as $item)
-                    @php [$label, $route, $icon] = $item; $badge = $item[4] ?? 0; @endphp
+                    @php
+                        [$label, $route, $icon] = $item;
+                        $badge = $item[4] ?? 0;
+                        $children = array_filter($item[5] ?? [], fn ($c) => $c[3]);
+                        $parentActive = $isActive($route) || collect($children)->contains(fn ($c) => request()->routeIs(...$c[2]));
+                    @endphp
                     <li>
                         @if ($route)
                             <a href="{{ route($route) }}" @class([
                                 'group flex min-h-11 items-center gap-3 rounded-xl px-3 text-[14.5px] font-semibold transition',
-                                'bg-white/12 text-white shadow-[inset_3px_0_0_var(--color-gold-500)]' => $isActive($route),
-                                'text-[#C9D4E2] hover:bg-white/8 hover:text-white' => ! $isActive($route),
-                            ]) @if ($isActive($route)) aria-current="page" @endif>
-                                <x-ui.icon :name="$icon" class="size-5 {{ $isActive($route) ? 'text-gold-200' : 'text-[#8FA2BA] group-hover:text-gold-200' }}" />
+                                'bg-white/12 text-white shadow-[inset_3px_0_0_var(--color-gold-500)]' => $parentActive && ! $children,
+                                'text-white' => $parentActive && $children,
+                                'text-[#C9D4E2] hover:bg-white/8 hover:text-white' => ! $parentActive,
+                            ]) @if ($parentActive && ! $children) aria-current="page" @endif>
+                                <x-ui.icon :name="$icon" class="size-5 {{ $parentActive ? 'text-gold-200' : 'text-[#8FA2BA] group-hover:text-gold-200' }}" />
                                 {{ $label }}
                                 @if ($badge)<span class="ml-auto flex h-6 min-w-6 items-center justify-center rounded-full bg-gold-500 px-1.5 text-xs font-extrabold text-navy-800" title="{{ $badge }} menunggu tinjauan">{{ $badge }}</span>@endif
                             </a>
+                            @if ($children)
+                                <ul class="mb-1 ml-[22px] mt-0.5 space-y-0.5 border-l border-white/12 pl-3">
+                                    @foreach ($children as [$childLabel, $childRoute, $patterns])
+                                        @php $childActive = request()->routeIs(...$patterns); @endphp
+                                        <li><a href="{{ route($childRoute) }}" @class([
+                                            'flex min-h-9 items-center rounded-lg px-3 text-[13.5px] font-semibold transition',
+                                            'bg-white/12 text-white shadow-[inset_3px_0_0_var(--color-gold-500)]' => $childActive,
+                                            'text-[#AEBBCC] hover:bg-white/8 hover:text-white' => ! $childActive,
+                                        ]) @if ($childActive) aria-current="page" @endif>{{ $childLabel }}
+                                            @if ($childRoute === 'admin.social.index' && $pendingSocial)<span class="ml-auto text-xs font-extrabold text-gold-200">{{ $pendingSocial }}</span>@endif
+                                        </a></li>
+                                    @endforeach
+                                </ul>
+                            @endif
                         @else
                             <span class="flex min-h-11 cursor-default items-center gap-3 rounded-xl px-3 text-[14.5px] font-semibold text-[#7F91A8]" title="Sedang dibangun">
                                 <x-ui.icon :name="$icon" class="size-5 text-[#5F7390]" />

@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SocialController;
 use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Admin\StatsController;
 use App\Http\Controllers\Admin\SecurityController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,11 @@ Route::get('keamanan', [SecurityController::class, 'show'])->name('security');
 Route::get('keamanan/konfirmasi', fn () => redirect()->route('admin.security'))
     ->middleware('password.confirm')
     ->name('security.confirm');
+
+Route::middleware('can:manage-content')->group(function () {
+    Route::get('statistik', [StatsController::class, 'index'])->name('stats');
+    Route::get('statistik/unduh', [StatsController::class, 'export'])->name('stats.export');
+});
 
 Route::middleware('can:manage-users')->group(function () {
     Route::get('pengguna', [UserController::class, 'index'])->name('users.index');
@@ -36,7 +42,7 @@ Route::middleware('can:manage-users')->group(function () {
 Route::get('kegiatan', [PostController::class, 'index'])->name('posts.index');
 Route::get('kegiatan/tulis', [PostController::class, 'create'])->name('posts.create');
 Route::post('kegiatan', [PostController::class, 'store'])->name('posts.store');
-Route::post('kegiatan/render', [PostController::class, 'renderBody'])->middleware('throttle:60,1')->name('posts.render');
+Route::post('kegiatan/gambar', [PostController::class, 'uploadMedia'])->middleware('throttle:30,1')->name('posts.media');
 Route::get('kegiatan/{post}/ubah', [PostController::class, 'edit'])->name('posts.edit');
 Route::get('kegiatan/{post}/pratinjau', [PostController::class, 'preview'])->name('posts.preview');
 Route::put('kegiatan/{post}', [PostController::class, 'update'])->name('posts.update');
@@ -62,6 +68,7 @@ Route::post('galeri/{album}/tarik', [AlbumController::class, 'unpublish'])->name
 Route::middleware('can:manage-content')->group(function () {
     Route::get('media-sosial', [SocialController::class, 'index'])->name('social.index');
     Route::post('media-sosial/tinjau', [SocialController::class, 'review'])->name('social.review');
+    Route::post('media-sosial/opsi', [SocialController::class, 'options'])->name('social.options');
     Route::post('media-sosial/ambil', [SocialController::class, 'sync'])->middleware('throttle:6,1')->name('social.sync');
 });
 Route::middleware('can:manage-users')->group(function () {
@@ -99,6 +106,7 @@ Route::middleware('can:manage-content')->group(function () {
     Route::put('struktur-organisasi', [OrgStructureController::class, 'update'])->name('structure.update');
 
     Route::get('pengaturan', fn () => redirect()->route('admin.settings.edit', 'identitas'))->name('settings.index');
+    Route::get('pengaturan/contoh-error/{code}', [SettingsController::class, 'previewError'])->whereIn('code', ['500', '503'])->name('settings.error-preview');
     Route::get('pengaturan/{section}', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('pengaturan/{section}', [SettingsController::class, 'update'])->name('settings.update');
 });
