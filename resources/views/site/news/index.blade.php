@@ -37,5 +37,13 @@
                 </section>
             @endif
         @endif
+
+        @if ($social->isNotEmpty())
+            <section class="rule mt-16 pt-10 lg:mt-24 lg:pt-14" aria-labelledby="sosmed-h">
+                <p class="section-no"><span>&rarr;</span> Dari media sosial</p>
+                <h2 id="sosmed-h" class="display mt-3 text-[28px] lg:text-[36px]">Kabar harian dari Instagram dan Facebook.</h2>
+                <x-site.social-strip :posts="$social" class="mt-8" />
+            </section>
+        @endif
     </div>
 </x-layouts.site>

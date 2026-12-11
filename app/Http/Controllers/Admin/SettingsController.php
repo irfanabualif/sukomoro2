@@ -24,6 +24,7 @@ class SettingsController extends Controller
         'data-sekolah' => ['Data sekolah', 'Jumlah murid, rombel, dan sarana'],
         'kategori' => ['Kategori kabar', 'Pengelompokan Kegiatan & Berita'],
         'tampilan' => ['Tampilan & privasi', 'Apa yang boleh tampil di website'],
+        'halaman-hukum' => ['Kebijakan & syarat', 'Kebijakan Privasi dan Syarat Layanan'],
     ];
 
     private const DEFAULT_LOGO = ['logo_path' => 'images/logo-smpn2-sukomoro-160.png', 'logo_large_path' => 'images/logo-smpn2-sukomoro.webp'];
@@ -263,6 +264,16 @@ class SettingsController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['post_categories' => 'Sisakan minimal satu kategori.']);
         }
         $this->settings->set('post_categories', $list);
+    }
+
+    private function saveHalamanHukum(Request $request): void
+    {
+        $data = $request->validate([
+            'privacy' => ['required', 'string', 'max:20000'],
+            'terms' => ['required', 'string', 'max:20000'],
+        ], [], ['privacy' => 'Kebijakan Privasi', 'terms' => 'Syarat Layanan']);
+
+        $this->settings->set('legal', ['privacy' => trim($data['privacy']), 'terms' => trim($data['terms'])]);
     }
 
     private function saveTampilan(Request $request): void

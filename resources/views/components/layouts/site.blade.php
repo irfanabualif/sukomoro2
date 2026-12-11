@@ -138,7 +138,10 @@
             </div>
         </div>
         <div class="mt-14 flex flex-col gap-2 border-t border-white/10 pt-6 text-[13px] text-[#8FA2BA] sm:flex-row sm:justify-between">
-            <p>&copy; {{ now()->year }} {{ $name }}</p>
+            <p class="flex flex-wrap gap-x-4 gap-y-1">&copy; {{ now()->year }} {{ $name }}
+                <a href="{{ route('legal.privacy') }}" class="underline underline-offset-4 hover:text-white">Kebijakan Privasi</a>
+                <a href="{{ route('legal.terms') }}" class="underline underline-offset-4 hover:text-white">Syarat Layanan</a>
+            </p>
             @if (setting('stats.source'))<p>Data sekolah: <a href="{{ setting('stats.source_url') }}" target="_blank" rel="noopener" class="underline underline-offset-4 hover:text-white">{{ setting('stats.source') }}</a></p>@endif
         </div>
     </div>

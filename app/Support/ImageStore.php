@@ -70,6 +70,28 @@ class ImageStore
         return $this->save($image, $dir, $format);
     }
 
+    /**
+     * Menyimpan gambar dari data mentah (misalnya foto yang diunduh dari Instagram).
+     * Mengembalikan null bila data bukan gambar yang aman dibaca.
+     */
+    public function storeBinary(string $bytes, string $dir, int $maxWidth, int $maxHeight): ?string
+    {
+        $info = @getimagesizefromstring($bytes);
+        if (! $info || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || $info[0] * $info[1] > self::MAX_PIXELS) {
+            return null;
+        }
+        @ini_set('memory_limit', '512M');
+        $image = @imagecreatefromstring($bytes);
+        if (! $image) {
+            return null;
+        }
+        if (! imageistruecolor($image)) {
+            imagepalettetotruecolor($image);
+        }
+
+        return $this->save($this->fit($image, $maxWidth, $maxHeight), $dir);
+    }
+
     /** Seperti store(), tetapi juga mengembalikan ukuran hasil: [path, lebar, tinggi]. */
     public function storeMeasured(UploadedFile $file, string $dir, int $maxWidth, int $maxHeight): array
     {

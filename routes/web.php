@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\GalleryController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
@@ -12,3 +13,5 @@ Route::get('kegiatan', [NewsController::class, 'index'])->name('news.index');
 Route::get('kegiatan/{slug}', [NewsController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('news.show');
 Route::get('galeri', [GalleryController::class, 'index'])->name('gallery.index');
 Route::get('galeri/{slug}', [GalleryController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('gallery.show');
+Route::get('kebijakan-privasi', [LegalController::class, 'show'])->defaults('page', 'privasi')->name('legal.privacy');
+Route::get('syarat-layanan', [LegalController::class, 'show'])->defaults('page', 'syarat')->name('legal.terms');

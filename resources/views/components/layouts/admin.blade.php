@@ -3,6 +3,7 @@
     $user = auth()->user();
     $pendingPosts = $user->can('manage-content') ? \App\Models\Post::where('status', 'pending')->count() : 0;
     $pendingAlbums = $user->can('manage-content') ? \App\Models\Album::where('status', 'pending')->count() : 0;
+    $pendingSocial = $user->can('manage-content') ? \App\Models\SocialPost::where('status', 'pending')->count() : 0;
     $nav = [
         ['label' => 'Utama', 'items' => [
             ['Ringkasan', 'admin.dashboard', 'home', true],
@@ -13,7 +14,7 @@
             ['Guru & Karyawan', 'admin.staff.index', 'users', $user->can('manage-content')],
             ['Struktur Organisasi', 'admin.structure.edit', 'list', $user->can('manage-content')],
             ['Galeri', 'admin.albums.index', 'image', true, $pendingAlbums],
-            ['Media Sosial', null, 'share', $user->can('manage-content')],
+            ['Media Sosial', 'admin.social.index', 'share', $user->can('manage-content'), $pendingSocial],
         ]],
         ['label' => 'Sistem', 'items' => [
             ['Pengaturan Situs', 'admin.settings.index', 'settings', $user->can('manage-content')],

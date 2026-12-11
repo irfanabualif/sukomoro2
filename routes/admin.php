@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrgStructureController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SocialController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\SecurityController;
 use App\Http\Controllers\Admin\UserController;
@@ -55,6 +56,21 @@ Route::post('galeri/{album}/foto', [AlbumController::class, 'upload'])->middlewa
 Route::post('galeri/{album}/terbitkan', [AlbumController::class, 'publish'])->name('albums.publish');
 Route::post('galeri/{album}/kembalikan', [AlbumController::class, 'returnForRevision'])->name('albums.return');
 Route::post('galeri/{album}/tarik', [AlbumController::class, 'unpublish'])->name('albums.unpublish');
+
+// Media Sosial: Editor meninjau antrean; menyambungkan akun Meta hanya Super Admin.
+Route::middleware('can:manage-content')->group(function () {
+    Route::get('media-sosial', [SocialController::class, 'index'])->name('social.index');
+    Route::post('media-sosial/tinjau', [SocialController::class, 'review'])->name('social.review');
+    Route::post('media-sosial/ambil', [SocialController::class, 'sync'])->middleware('throttle:6,1')->name('social.sync');
+});
+Route::middleware('can:manage-users')->group(function () {
+    Route::get('media-sosial/sambungan', [SocialController::class, 'setup'])->name('social.setup');
+    Route::put('media-sosial/aplikasi', [SocialController::class, 'saveApp'])->name('social.app');
+    Route::post('media-sosial/sambungkan', [SocialController::class, 'connect'])->name('social.connect');
+    Route::get('media-sosial/kembali', [SocialController::class, 'callback'])->name('social.callback');
+    Route::post('media-sosial/pilih-halaman', [SocialController::class, 'choosePage'])->name('social.page');
+    Route::delete('media-sosial/sambungan', [SocialController::class, 'disconnect'])->name('social.disconnect');
+});
 
 Route::get('log-aktivitas', ActivityLogController::class)
     ->middleware('can:view-activity-log')

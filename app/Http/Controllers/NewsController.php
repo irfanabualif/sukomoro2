@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Post;
+use App\Models\SocialPost;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -25,7 +26,9 @@ class NewsController extends Controller
         $posts = $query->when($featured, fn ($q) => $q->whereKeyNot($featured->id))
             ->latest('published_at')->paginate(12)->withQueryString();
 
-        return view('site.news.index', compact('posts', 'featured', 'categories', 'category'));
+        $social = ! $category && $posts->onFirstPage() ? SocialPost::approved()->limit(8)->get() : collect();
+
+        return view('site.news.index', compact('posts', 'featured', 'categories', 'category', 'social'));
     }
 
     public function show(string $slug): View

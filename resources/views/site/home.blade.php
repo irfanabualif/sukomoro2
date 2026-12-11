@@ -288,6 +288,17 @@
     </section>
 @endif
 
+{{-- ============ Dari media sosial ============ --}}
+@if ($social->isNotEmpty())
+    <section class="bg-canvas py-16 lg:py-24" aria-labelledby="sosmed-h">
+        <div class="container-site">
+            <p class="section-no"><span>{{ $no() }}</span> Dari media sosial</p>
+            <h2 id="sosmed-h" class="display mt-3 text-[32px] leading-tight lg:text-[44px]">Kabar harian dari Instagram dan Facebook sekolah.</h2>
+            <x-site.social-strip :posts="$social" class="mt-10" />
+        </div>
+    </section>
+@endif
+
 {{-- ============ Kontak (editorial) ============ --}}
 <section id="kontak" class="scroll-mt-28 py-16 lg:py-24" aria-labelledby="kontak-h">
     <div class="container-site grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Album;
 use App\Models\OrgPosition;
 use App\Models\Post;
+use App\Models\SocialPost;
 use App\Models\StaffMember;
 use Illuminate\View\View;
 
@@ -22,6 +23,7 @@ class SiteController extends Controller
             'albums' => Album::public()->with(['coverItem', 'items' => fn ($q) => $q->orderBy('sort_order')->limit(1)])
                 ->withCount(['items as photos_count' => fn ($q) => $q->where('type', 'photo'), 'items as videos_count' => fn ($q) => $q->where('type', 'video')])
                 ->latest('published_at')->limit(3)->get(),
+            'social' => SocialPost::approved()->limit(4)->get(),
         ]);
     }
 

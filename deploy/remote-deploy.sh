@@ -102,6 +102,23 @@ echo "==> current -> $RELEASE"
 ln -sfn "$BASE/current/public" "$DOCROOT"
 echo "==> $DOCROOT -> $BASE/current/public"
 
+# Jadwal Laravel (sinkron media sosial, antrean) lewat cron tiap menit; dipasang sekali, tidak dobel.
+CRON_LINE="* * * * * cd $BASE/current && $PHP_BIN artisan schedule:run >> /dev/null 2>&1"
+if command -v crontab >/dev/null 2>&1; then
+  CURRENT_CRON="$(crontab -l 2>/dev/null || true)"
+  if grep -Fq "$BASE/current && " <<<"$CURRENT_CRON"; then
+    echo "==> Cron $ENV_NAME sudah terpasang"
+  elif { [[ -n "$CURRENT_CRON" ]] && printf '%s\n' "$CURRENT_CRON"; printf '%s\n' "$CRON_LINE"; } | crontab - 2>/dev/null; then
+    echo "==> Cron $ENV_NAME dipasang (schedule:run tiap menit)"
+  else
+    echo "PERINGATAN: cron tidak bisa dipasang otomatis. Tambahkan manual di cPanel > Cron Jobs:" >&2
+    echo "  $CRON_LINE" >&2
+  fi
+else
+  echo "PERINGATAN: perintah crontab tidak tersedia. Tambahkan manual di cPanel > Cron Jobs:" >&2
+  echo "  $CRON_LINE" >&2
+fi
+
 # Hapus rilis lama, sisakan beberapa terakhir untuk rollback.
 cd "$BASE/releases"
 ls -1 | sort | head -n -"$KEEP_RELEASES" | xargs -r rm -rf
