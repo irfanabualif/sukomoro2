@@ -1,0 +1,131 @@
+name: Deploy
+
+# Push ke cabang `staging` -> staging.smpnsukomoro2.sch.id
+# Push ke cabang `main`    -> smpnsukomoro2.sch.id
+on:
+  push:
+    branches: [staging, main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Uji otomatis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, gd, pdo_sqlite, zip, bcmath
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci && npm run build
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan test
+      - name: Cek celah keamanan dependensi
+        run: composer audit --no-dev
+
+  deploy:
+    name: Deploy ke server
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tentukan lingkungan
+        id: target
+        env:
+          PROD_DOCROOT: ${{ vars.PROD_DOCROOT || '/home/tauhid/public_html/smpnsukomoro2.sch.id' }}
+          STG_DOCROOT: ${{ vars.STG_DOCROOT || '/home/tauhid/public_html/staging.smpnsukomoro2.sch.id' }}
+        run: |
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            echo "name=production" >> "$GITHUB_OUTPUT"
+            echo "url=https://smpnsukomoro2.sch.id" >> "$GITHUB_OUTPUT"
+            echo "docroot=$PROD_DOCROOT" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=staging" >> "$GITHUB_OUTPUT"
+            echo "url=https://staging.smpnsukomoro2.sch.id" >> "$GITHUB_OUTPUT"
+            echo "docroot=$STG_DOCROOT" >> "$GITHUB_OUTPUT"
+          fi
+          echo "release=$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, gd, zip, bcmath
+          coverage: none
+      - run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci && npm run build
+
+      - name: Paket rilis
+        run: |
+          tar czf /tmp/release.tgz \
+            --exclude=./.git --exclude=./node_modules --exclude=./tests \
+            --exclude=./.github --exclude=./storage --exclude='./.env*' .
+
+      - name: Siapkan kunci SSH
+        run: |
+          for v in SSH_HOST SSH_USER SSH_PRIVATE_KEY; do
+            [ -n "${!v}" ] || { echo "::error::Secret $v belum diisi di GitHub"; exit 1; }
+          done
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$SSH_PASSPHRASE" ]; then
+            ssh-keygen -p -q -P "$SSH_PASSPHRASE" -N "" -f ~/.ssh/deploy_key
+          fi
+          ssh-keyscan -p "$SSH_PORT" -T 20 "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || {
+            echo "::error::Server $SSH_HOST port $SSH_PORT tidak bisa dihubungi. Cek secret SSH_PORT dan apakah hosting mengizinkan SSH dari luar."; exit 1; }
+          cat > ~/.ssh/config <<EOF
+          Host server
+            HostName $SSH_HOST
+            User $SSH_USER
+            Port $SSH_PORT
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            ServerAliveInterval 30
+          EOF
+
+      - name: Kirim kode ke server
+        env:
+          ENV_NAME: ${{ steps.target.outputs.name }}
+          RELEASE: ${{ steps.target.outputs.release }}
+        run: |
+          ssh server "mkdir -p ~/sukomoro2/$ENV_NAME/releases/$RELEASE ~/sukomoro2/$ENV_NAME/shared"
+          ssh server "tar xzf - -C ~/sukomoro2/$ENV_NAME/releases/$RELEASE" < /tmp/release.tgz
+
+      - name: Aktifkan rilis
+        env:
+          ENV_NAME: ${{ steps.target.outputs.name }}
+          RELEASE: ${{ steps.target.outputs.release }}
+          DOCROOT: ${{ steps.target.outputs.docroot }}
+        run: ssh server "bash ~/sukomoro2/$ENV_NAME/releases/$RELEASE/deploy/remote-deploy.sh $ENV_NAME $RELEASE $DOCROOT"
+
+      - name: Cek website hidup
+        continue-on-error: true
+        run: curl -fsS --retry 3 --retry-delay 5 -o /dev/null -w "HTTP %{http_code}\n" "${{ steps.target.outputs.url }}/up"
+
+      - name: Bersihkan kunci
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

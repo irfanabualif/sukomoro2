@@ -1,0 +1,40 @@
+name: Rollback
+
+# Jalankan manual dari tab Actions -> Rollback -> Run workflow.
+# Mengembalikan website ke rilis sebelumnya dalam hitungan detik.
+on:
+  workflow_dispatch:
+    inputs:
+      lingkungan:
+        description: 'Lingkungan yang dikembalikan'
+        required: true
+        type: choice
+        options: [staging, production]
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
+    steps:
+      - name: Siapkan kunci SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          [ -z "$SSH_PASSPHRASE" ] || ssh-keygen -p -q -P "$SSH_PASSPHRASE" -N "" -f ~/.ssh/deploy_key
+          ssh-keyscan -p "$SSH_PORT" -T 20 "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Kembalikan ke rilis sebelumnya
+        env:
+          ENV_NAME: ${{ inputs.lingkungan }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+            "bash ~/sukomoro2/$ENV_NAME/current/deploy/remote-rollback.sh $ENV_NAME"
+      - if: always()
+        run: rm -f ~/.ssh/deploy_key
