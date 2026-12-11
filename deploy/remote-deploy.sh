@@ -57,7 +57,8 @@ elif [[ -d "$DOCROOT" && -z "$(ls -A "$DOCROOT" 2>/dev/null | grep -v -E '^(cgi-
   mv "$DOCROOT" "$DOCROOT.bawaan-cpanel-$(date +%Y%m%d%H%M%S)"
   ln -sfn "$BASE/current/public" "$DOCROOT"
 else
-  echo "PERINGATAN: $DOCROOT berisi file lain, jadi tidak diubah." >&2
+  echo "PERINGATAN: $DOCROOT berisi file lain, jadi tidak diubah. Isinya:" >&2
+  ls -lA "$DOCROOT" | head -n 25 >&2
   echo "Pindahkan isinya dulu (misal website lama), lalu deploy ulang." >&2
   exit 2
 fi
