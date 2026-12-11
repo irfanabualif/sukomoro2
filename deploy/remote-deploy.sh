@@ -39,29 +39,62 @@ ln -sfn "$SHARED/storage" "$REL_DIR/storage"
 ln -sfn "$SHARED/.env" "$REL_DIR/.env"
 echo "$RELEASE" > "$REL_DIR/RELEASE"
 
+# File bawaan cPanel di document root (pengatur versi PHP di .htaccess, .user.ini, php.ini)
+# disimpan di shared/cpanel-docroot dan disisipkan ke public/ setiap rilis, supaya
+# versi & setelan PHP subdomain tidak hilang saat folder diganti tautan.
+CP="$SHARED/cpanel-docroot"
+mkdir -p "$CP"
+capture_cpanel_files() {
+  local dir="$1"
+  if [[ -f "$dir/.htaccess" ]]; then
+    sed -n '/# php -- BEGIN cPanel-generated handler/,/# php -- END cPanel-generated handler/p' "$dir/.htaccess" > "$CP/handler.tmp"
+    if [[ -s "$CP/handler.tmp" ]]; then mv "$CP/handler.tmp" "$CP/handler.conf"; else rm -f "$CP/handler.tmp"; fi
+  fi
+  for f in .user.ini php.ini; do
+    [[ -f "$dir/$f" ]] && cp -p "$dir/$f" "$CP/$f"
+  done
+  return 0
+}
+if [[ -d "$DOCROOT" && ! -L "$DOCROOT" ]]; then
+  capture_cpanel_files "$DOCROOT"
+elif [[ -d "$BASE/current/public" ]]; then
+  capture_cpanel_files "$BASE/current/public"   # ambil perubahan dari MultiPHP cPanel bila ada
+fi
+if [[ -s "$CP/handler.conf" ]]; then
+  { cat "$CP/handler.conf"; echo; cat "$REL_DIR/public/.htaccess"; } > "$REL_DIR/public/.htaccess.new"
+  mv "$REL_DIR/public/.htaccess.new" "$REL_DIR/public/.htaccess"
+  echo "==> Pengatur PHP cPanel disisipkan: $(grep -m1 -i 'AddHandler\|SetHandler' "$CP/handler.conf" | xargs)"
+fi
+for f in .user.ini php.ini; do
+  [[ -f "$CP/$f" ]] && cp -p "$CP/$f" "$REL_DIR/public/$f"
+done
+
 cd "$REL_DIR"
 "$PHP_BIN" artisan storage:link --force --relative >/dev/null 2>&1 || "$PHP_BIN" artisan storage:link --force
 "$PHP_BIN" artisan migrate --force
 "$PHP_BIN" artisan optimize
+
+# Siapkan document root SEBELUM rilis dialihkan, supaya kegagalan di sini tidak mengubah apa pun.
+CPANEL_DEFAULTS='^(cgi-bin|\.well-known|\.htaccess|\.user\.ini|php\.ini)$'
+if [[ -d "$DOCROOT" && ! -L "$DOCROOT" ]]; then
+  OTHERS="$(ls -A "$DOCROOT" | grep -v -E "$CPANEL_DEFAULTS" || true)"
+  if [[ -n "$OTHERS" ]]; then
+    echo "PERINGATAN: $DOCROOT berisi file selain bawaan cPanel, jadi tidak diubah:" >&2
+    echo "$OTHERS" | head -n 25 >&2
+    echo "Pindahkan file tersebut (misal website lama), lalu deploy ulang." >&2
+    exit 2
+  fi
+  BACKUP="$DOCROOT.bawaan-cpanel-$(date +%Y%m%d%H%M%S)"
+  mv "$DOCROOT" "$BACKUP"
+  echo "==> Isi bawaan cPanel dicadangkan ke $BACKUP"
+fi
 
 # Alihkan ke rilis baru sekaligus (atomik).
 ln -sfn "$REL_DIR" "$BASE/current.tmp"
 mv -Tf "$BASE/current.tmp" "$BASE/current"
 echo "==> current -> $RELEASE"
 
-# Arahkan document root domain ke current/public.
-if [[ -L "$DOCROOT" || ! -e "$DOCROOT" ]]; then
-  ln -sfn "$BASE/current/public" "$DOCROOT"
-elif [[ -d "$DOCROOT" && -z "$(ls -A "$DOCROOT" 2>/dev/null | grep -v -E '^(cgi-bin|\.well-known)$' || true)" ]]; then
-  # Folder bawaan cPanel yang masih kosong: simpan cadangannya, lalu ganti dengan tautan.
-  mv "$DOCROOT" "$DOCROOT.bawaan-cpanel-$(date +%Y%m%d%H%M%S)"
-  ln -sfn "$BASE/current/public" "$DOCROOT"
-else
-  echo "PERINGATAN: $DOCROOT berisi file lain, jadi tidak diubah. Isinya:" >&2
-  ls -lA "$DOCROOT" | head -n 25 >&2
-  echo "Pindahkan isinya dulu (misal website lama), lalu deploy ulang." >&2
-  exit 2
-fi
+ln -sfn "$BASE/current/public" "$DOCROOT"
 echo "==> $DOCROOT -> $BASE/current/public"
 
 # Hapus rilis lama, sisakan beberapa terakhir untuk rollback.
