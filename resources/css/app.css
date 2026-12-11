@@ -138,3 +138,6 @@
 
 .swipe { scrollbar-width: none; }
 .swipe::-webkit-scrollbar { display: none; }
+
+/* Pengaman: konten tidak boleh membuat halaman melebar ke samping di HP */
+html, body { overflow-x: clip; }

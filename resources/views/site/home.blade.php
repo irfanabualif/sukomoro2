@@ -154,7 +154,7 @@
 
 {{-- ============ Guru & struktur (editorial) ============ --}}
 <section class="py-16 lg:py-24" aria-labelledby="guru">
-    <div class="container-site grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)] lg:gap-16">
+    <div class="container-site grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)] lg:gap-16">
         <div class="lg:sticky lg:top-32 lg:self-start">
             <p class="section-no"><span>02</span> Guru & karyawan</p>
             <h2 id="guru" class="display mt-3 text-[32px] leading-tight lg:text-[44px]">Dibimbing pendidik yang berdedikasi.</h2>
