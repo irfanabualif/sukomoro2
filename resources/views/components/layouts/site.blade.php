@@ -18,6 +18,8 @@
     $announcement = SiteChrome::announcement();
     $robots = $robots ?? (Seo::indexable() ? null : 'noindex, nofollow');
     $ga4 = Seo::ga4();
+    // Menu panjang: tampil penuh mulai layar xl, di bawahnya memakai laci menu.
+    $dense = count($nav) > 6;
 @endphp
 <!doctype html>
 <html lang="id">
@@ -100,18 +102,18 @@
                 @if ($subtitle)<span class="block truncate text-xs text-muted lg:text-[13px]">{{ $subtitle }}</span>@endif
             </span>
         </a>
-        <nav class="hidden lg:block" aria-label="Menu utama">
-            <ul class="flex items-center gap-1 text-[15px] font-semibold">
+        <nav @class(['hidden', 'xl:block' => $dense, 'lg:block' => ! $dense]) aria-label="Menu utama">
+            <ul @class(['flex items-center font-semibold', 'gap-0.5 text-[14px]' => $dense, 'gap-1 text-[15px]' => ! $dense])>
                 @foreach ($nav as [$label, $href, $active, , $external])
-                    <li><a href="{{ $href }}" @if ($external) target="_blank" rel="noopener" @endif @class(['relative inline-flex h-11 items-center rounded-full px-4 transition', 'bg-navy-800 text-white' => $active, 'text-[#33465F] hover:bg-canvas hover:text-navy-800' => ! $active]) @if ($active) aria-current="page" @endif>{{ $label }}</a></li>
+                    <li><a href="{{ $href }}" @if ($external) target="_blank" rel="noopener" @endif @class(['relative inline-flex h-11 items-center whitespace-nowrap rounded-full transition', 'px-3' => $dense, 'px-4' => ! $dense, 'bg-navy-800 text-white' => $active, 'text-[#33465F] hover:bg-canvas hover:text-navy-800' => ! $active]) @if ($active) aria-current="page" @endif>{{ $label }}</a></li>
                 @endforeach
             </ul>
         </nav>
         <div class="flex items-center gap-2">
             @if ($headerButton)
-                <a href="{{ $headerButton[1] }}" @if ($headerButton[2]) target="_blank" rel="noopener" @endif data-track-label="Header: {{ $headerButton[0] }}" class="btn-gold hidden h-11 items-center gap-2 rounded-full px-5 text-sm font-bold text-navy-800 xl:inline-flex"><x-ui.icon name="{{ str_starts_with($headerButton[1], 'tel:') ? 'call' : 'arrow-right' }}" class="size-4" />{{ $headerButton[0] }}</a>
+                <a href="{{ $headerButton[1] }}" @if ($headerButton[2]) target="_blank" rel="noopener" @endif data-track-label="Header: {{ $headerButton[0] }}" @class(['btn-gold hidden h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 text-sm font-bold text-navy-800', '2xl:inline-flex' => $dense, 'xl:inline-flex' => ! $dense])><x-ui.icon name="{{ str_starts_with($headerButton[1], 'tel:') ? 'call' : 'arrow-right' }}" class="size-4" />{{ $headerButton[0] }}</a>
             @endif
-            <button type="button" class="flex size-11 items-center justify-center rounded-full border border-[#D5DCE6] text-navy-800 lg:hidden" @click="menu = true" aria-label="Buka menu">
+            <button type="button" @class(['flex size-11 items-center justify-center rounded-full border border-[#D5DCE6] text-navy-800', 'xl:hidden' => $dense, 'lg:hidden' => ! $dense]) @click="menu = true" aria-label="Buka menu">
                 <x-ui.icon name="menu" />
             </button>
         </div>
@@ -119,7 +121,7 @@
 </header>
 
 {{-- Menu HP --}}
-<div x-show="menu" x-cloak class="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+<div x-show="menu" x-cloak @class(['fixed inset-0 z-50', 'xl:hidden' => $dense, 'lg:hidden' => ! $dense]) role="dialog" aria-modal="true" aria-label="Menu">
     <div class="absolute inset-0 bg-navy-950/60" @click="menu = false" x-transition.opacity></div>
     <div class="bg-navy-rich absolute inset-y-0 right-0 flex w-[84%] max-w-sm flex-col text-white" x-transition:enter="transition duration-200" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0">
         <div class="bg-dots pointer-events-none absolute inset-0"></div>

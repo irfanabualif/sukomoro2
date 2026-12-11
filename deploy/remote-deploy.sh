@@ -77,6 +77,10 @@ printf '\n; diatur oleh deploy sukomoro2\nupload_max_filesize = 12M\npost_max_si
 cd "$REL_DIR"
 "$PHP_BIN" artisan storage:link --force --relative >/dev/null 2>&1 || "$PHP_BIN" artisan storage:link --force
 "$PHP_BIN" artisan migrate --force
+# Staging untuk pratinjau: isi konten contoh sekali saja (hapus dengan: php artisan demo:isi --hapus).
+if [ "$ENV_NAME" = "staging" ]; then
+  "$PHP_BIN" artisan demo:isi --jika-belum
+fi
 "$PHP_BIN" artisan optimize
 
 # Siapkan document root SEBELUM rilis dialihkan, supaya kegagalan di sini tidak mengubah apa pun.

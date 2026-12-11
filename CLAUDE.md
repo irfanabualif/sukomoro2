@@ -38,6 +38,10 @@ Website + dashboard admin SMP Negeri 2 Sukomoro. Konsep lengkap ada di dokumen k
 - Semua unggahan gambar lewat `App\Support\ImageStore`: dibaca ulang dengan GD (metadata EXIF/GPS terbuang), dipotong/diperkecil, disimpan WebP/PNG di disk `public`. Unggahan logo juga membuat ikon tab & aplikasi (`identity.icon_paths`).
 - Batas unggahan diatur deploy di `public/.user.ini` (12M); teks bantuan memakai `ImageStore::maxLabel()` yang membaca batas PHP sebenarnya.
 
+## Konten contoh (staging)
+
+- `php artisan demo:isi` mengisi 22 kabar, 8 album, halaman Ekstrakurikuler, SPMB (dengan tanggal contoh), bar pengumuman, dan menu dari `database/demo/` (ilustrasi flat tanpa wajah, dibuat dengan cairo; sumber generator tidak ikut repo). Semua dicatat di `setting('demo')`; `php artisan demo:isi --hapus` menghapus bersih dan mengembalikan menu/pengumuman/SPMB. Deploy staging menjalankan `demo:isi --jika-belum`; produksi menolak tanpa `--paksa`.
+
 ## Batasan hosting (cPanel shared, website.co.id Ultimate)
 
 - PHP 8.3 di `/opt/alt/php83/usr/bin/php`; Composer & Git tersedia; tidak ada Node di server (aset dibangun di GitHub Actions).
