@@ -1,5 +1,5 @@
 {{-- Pilih gambar dengan pratinjau langsung. $shape: portrait | logo --}}
-@props(['name', 'label', 'current' => null, 'help' => null, 'shape' => 'portrait', 'removeName' => null, 'removeLabel' => 'Hapus foto', 'placeholder' => null, 'resize' => true])
+@props(['name', 'label', 'current' => null, 'help' => null, 'shape' => 'portrait', 'removeName' => null, 'removeLabel' => 'Hapus foto', 'placeholder' => null, 'resize' => true, 'avatar' => null])
 @php $error = $errors->first($name); @endphp
 <div x-data="{ preview: null, remove: false, pick(e) { const f = e.target.files[0]; this.remove = false; this.preview = f ? URL.createObjectURL(f) : null; } }">
     <p class="mb-2 text-sm font-semibold text-ink">{{ $label }}</p>
@@ -14,6 +14,8 @@
             <template x-if="!preview && !remove">
                 @if ($current)
                     <img src="{{ media_url($current) }}" alt="" class="size-full {{ $shape === 'logo' ? 'object-contain' : 'object-cover' }}">
+                @elseif ($avatar)
+                    <x-site.avatar :person="$avatar" class="absolute inset-0" />
                 @else
                     <span class="text-[32px] font-extrabold text-navy-800/25">{{ $placeholder }}</span>
                 @endif

@@ -12,7 +12,7 @@
 
 <div class="flex items-center gap-4 rounded-2xl bg-canvas p-4">
     <span class="flex aspect-[4/5] w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#EEF2F8] to-[#D9E2EF]">
-        @if ($head?->staffMember?->photo_path)<img src="{{ media_url($head->staffMember->photo_path) }}" alt="" class="size-full object-cover">@else<span class="text-sm font-extrabold text-navy-800/35">{{ $head?->staffMember?->initials() }}</span>@endif
+        @if ($head?->staffMember?->photo_path)<img src="{{ media_url($head->staffMember->photo_path) }}" alt="" class="size-full object-cover">@elseif ($head?->staffMember)<x-site.avatar :person="$head->staffMember" />@endif
     </span>
     <p class="text-sm text-muted">Nama dan foto penanda tangan diambil dari <strong class="text-ink">{{ $head?->holderName() ?: 'Kepala Sekolah di struktur organisasi' }}</strong>.
         @if ($head?->staffMember)<a href="{{ route('admin.staff.edit', $head->staffMember) }}" class="font-bold text-navy-700 hover:underline">Ubah foto</a>@endif

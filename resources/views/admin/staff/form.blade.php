@@ -14,12 +14,24 @@
             @if ($editing) @method('PUT') @endif
 
             <x-admin.section title="Foto">
-                <x-admin.image-input name="photo" label="Foto potret" :current="$person->photo_path" remove-name="remove_photo" :placeholder="$person->exists ? $person->initials() : null"
+                <x-admin.image-input name="photo" label="Foto potret" :current="$person->photo_path" remove-name="remove_photo" :avatar="$person->exists ? $person : null"
                     :help="'JPG, PNG, atau WebP, maksimal '.\App\Support\ImageStore::maxLabel().'. Foto otomatis dipotong tegak 4:5 dan diperkecil; data lokasi dari kamera ikut dihapus. Pakai foto berlatar polos dengan wajah di sepertiga atas.'" />
             </x-admin.section>
 
             <x-admin.section title="Data utama">
                 <x-ui.field name="name" label="Nama lengkap dengan gelar" :value="$person->name" placeholder="Contoh: Siti Nurhasanah, M.Pd." required />
+
+                <fieldset>
+                    <legend class="mb-2 text-sm font-semibold text-ink">Jenis kelamin</legend>
+                    @php $g = old('gender', $person->exists ? ($person->isFemale() ? 'P' : 'L') : null); @endphp
+                    <div class="flex flex-wrap gap-2">
+                        @foreach (['L' => 'Laki-laki', 'P' => 'Perempuan'] as $value => $label)
+                            <label class="flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-[#C9D2DE] bg-white px-4 font-semibold text-navy-800 has-checked:border-navy-700 has-checked:bg-[#F3F6FB]"><input type="radio" name="gender" value="{{ $value }}" @checked($g === $value) class="size-4 accent-navy-800">{{ $label }}</label>
+                        @endforeach
+                    </div>
+                    <p class="mt-1.5 text-[13px] text-muted">Menentukan ilustrasi bawaan (berpeci atau berjilbab) selama foto belum diunggah. Jika dikosongkan, dibaca dari NIP.</p>
+                    @error('gender')<p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>@enderror
+                </fieldset>
 
                 <fieldset>
                     <legend class="mb-2 text-sm font-semibold text-ink">Jenis</legend>

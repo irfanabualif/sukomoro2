@@ -4,7 +4,7 @@
         @if ($person->photo_path)
             <img src="{{ media_url($person->photo_path) }}" alt="Foto {{ $person->name }}" class="size-full object-cover transition duration-500 group-hover:scale-105" loading="lazy">
         @else
-            <span class="absolute inset-0 flex items-center justify-center text-[44px] font-extrabold tracking-tight text-navy-800/25" aria-hidden="true">{{ $person->initials() }}</span>
+            <x-site.avatar :person="$person" class="absolute inset-0 transition duration-500 group-hover:scale-105" />
         @endif
         @if ($person->employment_status)
             <span class="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-navy-800 backdrop-blur">{{ $person->employment_status }}</span>

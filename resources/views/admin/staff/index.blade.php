@@ -62,7 +62,7 @@
                                         @if ($p->photo_path)
                                             <img src="{{ media_url($p->photo_path) }}" alt="" class="size-full object-cover" loading="lazy">
                                         @else
-                                            <span class="text-[13px] font-extrabold text-navy-800/35">{{ $p->initials() }}</span>
+                                            <x-site.avatar :person="$p" />
                                         @endif
                                     </span>
                                     <span class="min-w-0 flex-1">

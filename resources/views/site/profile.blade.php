@@ -78,8 +78,7 @@
                                 @if ($head->staffMember->photo_path)
                                     <img src="{{ media_url($head->staffMember->photo_path) }}" alt="Foto {{ $head->staffMember->name }}" class="size-full object-cover">
                                 @else
-                                    <div class="bg-dots absolute inset-0"></div>
-                                    <span class="absolute inset-0 flex items-center justify-center text-[64px] font-extrabold text-gold-200/90" aria-hidden="true">{{ $head->staffMember->initials() }}</span>
+                                    <x-site.avatar :person="$head->staffMember" tone="dark" class="absolute inset-0" />
                                 @endif
                             </div>
                             <figcaption class="mt-4">

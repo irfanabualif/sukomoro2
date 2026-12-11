@@ -5,5 +5,5 @@
 @if ($person->photo_path)
     <img src="{{ asset('storage/'.$person->photo_path) }}" alt="Foto {{ $person->name }}" {{ $attributes->merge(['class' => "$dim shrink-0 rounded-full object-cover"]) }}>
 @else
-    <span aria-hidden="true" {{ $attributes->merge(['class' => "$dim flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-navy-600 to-navy-800 font-extrabold text-gold-200 ring-2 ring-gold-500/40"]) }}>{{ $person->initials() }}</span>
+    <span {{ $attributes->merge(['class' => "$dim block shrink-0 overflow-hidden rounded-full ring-2 ring-gold-500/40"]) }}><x-site.avatar :person="$person" /></span>
 @endif

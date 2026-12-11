@@ -137,6 +137,7 @@ class StaffController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'type' => ['required', Rule::in([StaffMember::TYPE_TEACHER, StaffMember::TYPE_STAFF])],
+            'gender' => ['nullable', Rule::in([StaffMember::MALE, StaffMember::FEMALE])],
             'employment_status' => ['nullable', 'string', 'max:30'],
             'nip' => ['nullable', 'digits_between:8,30'],
             'subjects' => ['nullable', 'string', 'max:190'],
@@ -147,12 +148,13 @@ class StaffController extends Controller
         ], [
             'nip.digits_between' => 'NIP berisi 8–30 angka (spasi boleh, akan dihapus otomatis).',
         ], [
-            'name' => 'nama', 'type' => 'jenis', 'employment_status' => 'status kepegawaian',
+            'name' => 'nama', 'gender' => 'jenis kelamin', 'type' => 'jenis', 'employment_status' => 'status kepegawaian',
             'subjects' => 'mata pelajaran', 'position' => 'jabatan', 'education' => 'pendidikan', 'photo' => 'foto',
         ]);
 
         unset($data['photo'], $data['remove_photo']);
         $data['show_nip'] = $request->boolean('show_nip') && ! empty($data['nip']);
+        $data['gender'] = ($data['gender'] ?? null) ?: StaffMember::guessGender($data['name'], $data['nip'] ?? null);
         $data['is_visible'] = $request->boolean('is_visible');
 
         return $data;

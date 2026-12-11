@@ -28,7 +28,7 @@
                             @if ($t->photo_path)
                                 <img src="{{ media_url($t->photo_path) }}" alt="Foto {{ $t->name }}" class="size-full object-cover transition duration-500 group-hover:scale-105" loading="lazy">
                             @else
-                                <span class="absolute inset-0 flex items-center justify-center text-[48px] font-extrabold tracking-tight text-navy-800/25" aria-hidden="true">{{ $t->initials() }}</span>
+                                <x-site.avatar :person="$t" class="absolute inset-0 transition duration-500 group-hover:scale-105" />
                                 <span class="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-navy-800 to-gold-500 opacity-0 transition group-hover:opacity-100"></span>
                             @endif
                         </div>

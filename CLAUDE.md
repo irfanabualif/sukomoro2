@@ -14,6 +14,7 @@ Website + dashboard admin SMP Negeri 2 Sukomoro. Konsep lengkap ada di dokumen k
 
 - Data awal (identitas, visi-misi-tujuan, guru & karyawan, struktur organisasi, program) diisi sekali oleh migrasi `seed_initial_school_profile` dari `database/seeders/SchoolProfileSeeder.php`; sumbernya Bahan_Profil_Sekolah.pdf (Agustus 2026). Migrasi itu tidak menimpa data yang sudah ada.
 - Pengaturan situs disimpan di tabel `settings` (key -> JSON); baca dengan `setting('identity.name')`.
+- Pegawai tanpa foto memakai ilustrasi tanpa wajah `<x-site.avatar>` (laki-laki berpeci, perempuan berjilbab) menurut `staff_members.gender` (L/P); jika kosong dibaca dari digit ke-15 NIP lalu ditebak dari nama (`StaffMember::guessGender`). Jangan kembali ke inisial.
 - Data pribadi pegawai yang TIDAK boleh disimpan/ditampilkan: tempat/tanggal lahir, nomor Karpeg, NPWP, golongan, TMT. NIP disimpan tetapi hanya tampil jika `display.show_nip` dan `show_nip` per orang sama-sama aktif.
 
 ## Modul dashboard
