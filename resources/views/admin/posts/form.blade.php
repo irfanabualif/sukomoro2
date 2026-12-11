@@ -138,7 +138,7 @@
                         <x-ui.icon name="upload" class="size-6 text-gold-700" />
                         <span class="font-bold text-navy-800">Pilih foto dari galeri atau kamera</span>
                         <span class="text-[13px] text-muted">Bisa memilih beberapa sekaligus</span>
-                        <input type="file" name="photos[]" multiple accept="image/jpeg,image/png,image/webp" class="sr-only" @change="pick($event)">
+                        <input type="file" name="photos[]" multiple accept="image/jpeg,image/png,image/webp" class="sr-only" @change="pick($event)" data-resize>
                     </label>
                     <ul class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4" x-show="files.length" x-cloak>
                         <template x-for="f in files" :key="f.url">
@@ -192,6 +192,7 @@
 
         {{-- Tombol aksi, selalu terlihat --}}
         <div class="sticky bottom-[76px] z-20 flex flex-col-reverse gap-2 rounded-2xl border border-line bg-white/95 p-3 shadow-[0_10px_30px_-12px_rgb(15_42_74/0.25)] backdrop-blur sm:flex-row sm:items-center sm:justify-end lg:bottom-4 xl:col-span-2">
+            <p data-resize-note hidden class="text-sm font-semibold text-navy-700 sm:mr-auto sm:pl-2">Menyiapkan foto, tulisan terkirim otomatis sebentar lagi…</p>
             @if ($canPublish)
                 @if ($status === PostStatus::Published)
                     <button type="submit" name="action" value="draft" class="h-12 rounded-xl px-5 text-[15px] font-bold text-navy-700 hover:bg-canvas" onclick="return confirm('Tarik tulisan ini dari website dan jadikan draf?')">Tarik dari website</button>

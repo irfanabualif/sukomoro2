@@ -1,7 +1,7 @@
 @php $id = $s->get('identity', []); @endphp
 <x-admin.section title="Logo" description="Satu unggahan dipakai untuk header, beranda, footer, halaman login, dan ikon di tab browser.">
     <div x-data="{ reset: false }">
-        <x-admin.image-input name="logo" label="Logo sekolah" shape="logo" :current="$id['logo_large_path'] ?? $id['logo_path'] ?? null"
+        <x-admin.image-input name="logo" label="Logo sekolah" shape="logo" :resize="false" :current="$id['logo_large_path'] ?? $id['logo_path'] ?? null"
             help="Sebaiknya PNG berlatar transparan, minimal 600 piksel, maksimal {{ \App\Support\ImageStore::maxLabel() }}. Bagian kosong di sekeliling logo sebaiknya dipotong dulu." />
         @if (! str_starts_with((string) ($id['logo_path'] ?? 'images/'), 'images/'))
             <label class="mt-3 flex min-h-10 cursor-pointer items-center gap-2 text-sm text-muted">

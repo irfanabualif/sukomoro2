@@ -1,5 +1,5 @@
 {{-- Pilih gambar dengan pratinjau langsung. $shape: portrait | logo --}}
-@props(['name', 'label', 'current' => null, 'help' => null, 'shape' => 'portrait', 'removeName' => null, 'removeLabel' => 'Hapus foto', 'placeholder' => null])
+@props(['name', 'label', 'current' => null, 'help' => null, 'shape' => 'portrait', 'removeName' => null, 'removeLabel' => 'Hapus foto', 'placeholder' => null, 'resize' => true])
 @php $error = $errors->first($name); @endphp
 <div x-data="{ preview: null, remove: false, pick(e) { const f = e.target.files[0]; this.remove = false; this.preview = f ? URL.createObjectURL(f) : null; } }">
     <p class="mb-2 text-sm font-semibold text-ink">{{ $label }}</p>
@@ -24,7 +24,7 @@
             <label class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-[#C9D2DE] bg-white px-4 text-sm font-bold text-navy-800 hover:bg-canvas focus-within:ring-4 focus-within:ring-navy-600/15">
                 <x-ui.icon name="upload" class="size-4" />
                 <span x-text="preview ? 'Ganti pilihan' : '{{ $current ? 'Ganti gambar' : 'Pilih gambar' }}'">{{ $current ? 'Ganti gambar' : 'Pilih gambar' }}</span>
-                <input type="file" name="{{ $name }}" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="pick($event)">
+                <input type="file" name="{{ $name }}" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="pick($event)" @if ($resize) data-resize @endif>
             </label>
             @if ($removeName && $current)
                 <label class="mt-2 flex min-h-10 cursor-pointer items-center gap-2 text-sm text-muted">

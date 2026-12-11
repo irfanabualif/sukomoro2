@@ -1,7 +1,7 @@
 @php
     $cover = $post->coverPath();
     $date = $post->displayDate();
-    $gallery = $post->photos->map(fn ($p) => ['src' => media_url($p->path), 'caption' => $p->caption])->values();
+    $gallery = $post->photos->map(fn ($p) => ['type' => 'photo', 'src' => media_url($p->path), 'thumb' => media_url($p->path), 'embed' => null, 'caption' => $p->caption, 'ratio' => null])->values();
     $shareText = rawurlencode($post->title.' — '.$post->url());
 @endphp
 <x-layouts.site :title="$post->title" :description="$post->summary(200)" :image="$cover ? media_url($cover) : null" type="article" :robots="$previewing ? 'noindex, nofollow' : null">
@@ -91,41 +91,12 @@
 
         {{-- Galeri dengan tampilan diperbesar --}}
         @if ($gallery->isNotEmpty())
-            <section id="galeri" class="container-site mt-16 scroll-mt-28 lg:mt-24" aria-labelledby="galeri-h"
-                     x-data="{ photos: {{ \Illuminate\Support\Js::from($gallery) }}, open: null,
-                        show(i) { this.open = i; document.body.style.overflow = 'hidden'; this.$nextTick(() => this.$refs.close.focus()) },
-                        close() { this.open = null; document.body.style.overflow = '' },
-                        step(d) { this.open = (this.open + d + this.photos.length) % this.photos.length } }"
-                     @keydown.escape.window="open !== null && close()" @keydown.arrow-right.window="open !== null && step(1)" @keydown.arrow-left.window="open !== null && step(-1)">
+            <section id="galeri" class="container-site mt-16 scroll-mt-28 lg:mt-24" aria-labelledby="galeri-h">
                 <div class="rule pt-8">
                     <p class="section-no"><span>{{ str_pad($gallery->count(), 2, '0', STR_PAD_LEFT) }}</span> Foto kegiatan</p>
                     <h2 id="galeri-h" class="display mt-3 text-[28px] lg:text-[36px]">Galeri</h2>
                 </div>
-                <ul class="mt-8 columns-2 gap-3 sm:gap-4 lg:columns-3">
-                    @foreach ($gallery as $i => $photo)
-                        <li class="mb-3 break-inside-avoid sm:mb-4" data-reveal style="--d:{{ ($i % 3) * 70 }}ms">
-                            <button type="button" @click="show({{ $i }})" class="group block w-full overflow-hidden rounded-[18px] bg-canvas text-left focus-visible:ring-4 focus-visible:ring-gold-400" aria-label="Perbesar foto {{ $i + 1 }}{{ $photo['caption'] ? ': '.$photo['caption'] : '' }}">
-                                <img src="{{ $photo['src'] }}" alt="{{ $photo['caption'] ?? '' }}" class="w-full transition duration-700 ease-out group-hover:scale-[1.03]" loading="lazy">
-                            </button>
-                            @if ($photo['caption'])<p class="mt-2 text-[13.5px] leading-snug text-muted">{{ $photo['caption'] }}</p>@endif
-                        </li>
-                    @endforeach
-                </ul>
-
-                <div x-show="open !== null" x-cloak x-transition.opacity.duration.300ms class="fixed inset-0 z-[70] flex flex-col bg-navy-950/95 backdrop-blur" role="dialog" aria-modal="true" aria-label="Foto diperbesar">
-                    <div class="flex items-center justify-between px-4 py-3 text-sm text-[#C3CEDB] sm:px-6">
-                        <span x-text="(open + 1) + ' / ' + photos.length"></span>
-                        <button type="button" x-ref="close" @click="close()" class="flex size-11 items-center justify-center rounded-full text-white hover:bg-white/10" aria-label="Tutup"><x-ui.icon name="x" /></button>
-                    </div>
-                    <div class="relative flex min-h-0 flex-1 items-center justify-center px-2 sm:px-16" @click.self="close()">
-                        <template x-if="open !== null">
-                            <img :src="photos[open].src" :alt="photos[open].caption || ''" class="max-h-full max-w-full rounded-xl object-contain">
-                        </template>
-                        <button type="button" x-show="photos.length > 1" @click="step(-1)" class="absolute left-2 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-2xl text-white hover:bg-white/20 sm:left-4" aria-label="Foto sebelumnya">&larr;</button>
-                        <button type="button" x-show="photos.length > 1" @click="step(1)" class="absolute right-2 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-2xl text-white hover:bg-white/20 sm:right-4" aria-label="Foto berikutnya">&rarr;</button>
-                    </div>
-                    <p class="min-h-14 px-6 py-4 text-center text-sm text-[#D6DEE8]" x-text="open !== null ? (photos[open].caption || '') : ''"></p>
-                </div>
+                <x-site.media-gallery :items="$gallery" class="mt-8" />
             </section>
         @endif
     </article>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Album;
 use App\Models\OrgPosition;
 use App\Models\Post;
 use App\Models\StaffMember;
@@ -18,6 +19,9 @@ class SiteController extends Controller
             'staffCount' => $staff->where('type', StaffMember::TYPE_STAFF)->count(),
             'positions' => $this->positions(),
             'latest' => Post::public()->with('photos')->latest('published_at')->limit(4)->get(),
+            'albums' => Album::public()->with(['coverItem', 'items' => fn ($q) => $q->orderBy('sort_order')->limit(1)])
+                ->withCount(['items as photos_count' => fn ($q) => $q->where('type', 'photo'), 'items as videos_count' => fn ($q) => $q->where('type', 'video')])
+                ->latest('published_at')->limit(3)->get(),
         ]);
     }
 

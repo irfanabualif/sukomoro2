@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
@@ -9,3 +10,5 @@ Route::get('profil', [SiteController::class, 'profile'])->name('profile');
 Route::get('guru-dan-karyawan', [SiteController::class, 'staff'])->name('staff');
 Route::get('kegiatan', [NewsController::class, 'index'])->name('news.index');
 Route::get('kegiatan/{slug}', [NewsController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('news.show');
+Route::get('galeri', [GalleryController::class, 'index'])->name('gallery.index');
+Route::get('galeri/{slug}', [GalleryController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('gallery.show');

@@ -7,6 +7,7 @@
         ['Beranda', route('home'), request()->routeIs('home'), 'home'],
         ['Profil Sekolah', route('profile'), request()->routeIs('profile'), 'building'],
         ['Kegiatan', route('news.index'), request()->routeIs('news.*'), 'news'],
+        ['Galeri', route('gallery.index'), request()->routeIs('gallery.*'), 'image'],
         ['Guru & Karyawan', route('staff'), request()->routeIs('staff'), 'users'],
         ['Kontak', route('home').'#kontak', false, 'call'],
     ];
@@ -145,7 +146,7 @@
 
 {{-- Navigasi bawah (HP) --}}
 <nav class="fixed inset-x-0 bottom-0 z-40 grid h-[68px] grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(15_42_74/0.08)] backdrop-blur lg:hidden" aria-label="Navigasi cepat">
-    @foreach ([['Beranda', $nav[0]], ['Profil', $nav[1]], ['Kegiatan', $nav[2]], ['Guru', $nav[3]], ['Kontak', $nav[4]]] as [$short, [, $href, $active, $icon]])
+    @foreach ([['Beranda', $nav[0]], ['Profil', $nav[1]], ['Kegiatan', $nav[2]], ['Galeri', $nav[3]], ['Kontak', $nav[5]]] as [$short, [, $href, $active, $icon]])
         <a href="{{ $href }}" @class(['flex flex-col items-center justify-center gap-1 text-[11px] font-bold', 'text-navy-800 shadow-[inset_0_3px_0_#C9A227]' => $active, 'text-muted' => ! $active])>
             <x-ui.icon :name="$icon" class="size-[22px]" />{{ $short }}
         </a>

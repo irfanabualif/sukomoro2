@@ -65,7 +65,8 @@
                     help="Jika tidak dicentang, data tetap tersimpan tetapi tidak muncul di halaman Guru & Karyawan maupun di beranda." />
             </x-admin.section>
 
-            <div class="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:justify-end">
+            <div class="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-end">
+                <p data-resize-note hidden class="text-sm font-semibold text-navy-700 sm:mr-auto">Menyiapkan foto…</p>
                 <a href="{{ route('admin.staff.index', ['jenis' => $person->type]) }}" class="inline-flex h-12 items-center justify-center rounded-xl px-5 text-[15px] font-bold text-navy-700 hover:bg-canvas">Batal</a>
                 <button type="submit" class="btn-navy h-12 rounded-xl px-6 text-[15px] font-bold text-white">{{ $editing ? 'Simpan perubahan' : 'Tambah' }}</button>
             </div>

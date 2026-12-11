@@ -2,6 +2,7 @@
 @php
     $user = auth()->user();
     $pendingPosts = $user->can('manage-content') ? \App\Models\Post::where('status', 'pending')->count() : 0;
+    $pendingAlbums = $user->can('manage-content') ? \App\Models\Album::where('status', 'pending')->count() : 0;
     $nav = [
         ['label' => 'Utama', 'items' => [
             ['Ringkasan', 'admin.dashboard', 'home', true],
@@ -11,7 +12,7 @@
             ['Kegiatan & Berita', 'admin.posts.index', 'news', true, $pendingPosts],
             ['Guru & Karyawan', 'admin.staff.index', 'users', $user->can('manage-content')],
             ['Struktur Organisasi', 'admin.structure.edit', 'list', $user->can('manage-content')],
-            ['Galeri', null, 'image', true],
+            ['Galeri', 'admin.albums.index', 'image', true, $pendingAlbums],
             ['Media Sosial', null, 'share', $user->can('manage-content')],
         ]],
         ['label' => 'Sistem', 'items' => [
@@ -126,7 +127,7 @@
         $bottom = [
             ['Ringkasan', 'admin.dashboard', 'home'],
             ['Kegiatan', 'admin.posts.index', 'news'],
-            $user->can('manage-content') ? ['Guru', 'admin.staff.index', 'users'] : ['Keamanan', 'admin.security', 'shield'],
+            $user->can('manage-content') ? ['Guru', 'admin.staff.index', 'users'] : ['Galeri', 'admin.albums.index', 'image'],
         ];
     @endphp
     @foreach ($bottom as [$label, $route, $icon])

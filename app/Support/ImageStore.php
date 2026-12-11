@@ -70,6 +70,14 @@ class ImageStore
         return $this->save($image, $dir, $format);
     }
 
+    /** Seperti store(), tetapi juga mengembalikan ukuran hasil: [path, lebar, tinggi]. */
+    public function storeMeasured(UploadedFile $file, string $dir, int $maxWidth, int $maxHeight): array
+    {
+        $image = $this->fit($this->open($file), $maxWidth, $maxHeight);
+
+        return [$this->save($image, $dir), imagesx($image), imagesy($image)];
+    }
+
     /** Membuka gambar sekali untuk diolah menjadi beberapa ukuran (dipakai untuk logo). */
     public function open(UploadedFile $file): GdImage
     {

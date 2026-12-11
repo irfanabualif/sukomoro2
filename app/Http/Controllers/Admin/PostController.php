@@ -96,7 +96,7 @@ class PostController extends Controller
     {
         Gate::authorize('publish', $post);
 
-        $this->markPublished($post, $request);
+        $post->markPublished($request->user());
         $post->save();
         ActivityLog::record('post_published', "Menerbitkan \"{$post->title}\"", $post);
 
@@ -114,10 +114,7 @@ class PostController extends Controller
             'review_note.required' => 'Tulis catatan agar penulis tahu apa yang perlu diperbaiki.',
         ])['review_note'];
 
-        $post->status = PostStatus::Revision;
-        $post->review_note = $note;
-        $post->reviewer_id = $request->user()->id;
-        $post->reviewed_at = now();
+        $post->returnForRevision($request->user(), $note);
         $post->save();
         ActivityLog::record('post_returned', "Mengembalikan \"{$post->title}\" untuk diperbaiki", $post);
 
@@ -203,23 +200,11 @@ class PostController extends Controller
         }
 
         $action = $data['action'];
-        $message = match ($action) {
-            'draft' => 'Draf tersimpan.',
-            'submit' => 'Tulisan diajukan. Editor akan meninjaunya sebelum tampil di website.',
-            'publish', 'save' => null,
-        };
-
-        if ($action === 'draft' && $post->status !== PostStatus::Published) {
-            // Penulis yang menyimpan ulang tulisan "perlu perbaikan" tetap melihat catatannya.
-            $post->status = $post->status === PostStatus::Revision ? PostStatus::Revision : PostStatus::Draft;
-        } elseif ($action === 'draft') {
-            $post->status = PostStatus::Draft;
+        $message = $post->applyAction($action, $user, $data['published_at'] ?? null);
+        if ($action === 'submit') {
+            $message = 'Tulisan diajukan. Editor akan meninjaunya sebelum tampil di website.';
+        } elseif ($action === 'draft' && $message !== 'Draf tersimpan.') {
             $message = 'Tulisan ditarik dari website dan disimpan sebagai draf.';
-        } elseif ($action === 'submit') {
-            $post->status = PostStatus::Pending;
-            $post->submitted_at = now();
-        } elseif ($action === 'publish' || ($action === 'save' && $post->status === PostStatus::Published)) {
-            $this->markPublished($post, $request, $data['published_at'] ?? null);
         }
 
         DB::transaction(function () use ($request, $post, $data) {
@@ -259,19 +244,8 @@ class PostController extends Controller
         };
         ActivityLog::record($label[0], "{$label[1]} \"{$post->title}\"", $post);
 
-        $message ??= $post->isScheduled()
-            ? 'Tulisan dijadwalkan terbit '.$post->published_at->translatedFormat('d F Y, H.i').'.'
-            : ($post->isLive() ? 'Tulisan tersimpan dan tampil di website.' : 'Tulisan tersimpan.');
+        $message ??= $post->statusMessage();
 
         return redirect()->route('admin.posts.edit', $post)->with('success', $message);
-    }
-
-    private function markPublished(Post $post, Request $request, ?string $publishAt = null): void
-    {
-        $post->status = PostStatus::Published;
-        $post->published_at = $publishAt ? Carbon::parse($publishAt, config('app.timezone')) : ($post->published_at ?? now());
-        $post->review_note = null;
-        $post->reviewer_id = $request->user()->id;
-        $post->reviewed_at = now();
     }
 }

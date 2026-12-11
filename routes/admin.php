@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\AlbumController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrgStructureController;
 use App\Http\Controllers\Admin\PostController;
@@ -41,6 +42,19 @@ Route::delete('kegiatan/{post}', [PostController::class, 'destroy'])->name('post
 Route::post('kegiatan/{post}/terbitkan', [PostController::class, 'publish'])->name('posts.publish');
 Route::post('kegiatan/{post}/kembalikan', [PostController::class, 'returnForRevision'])->name('posts.return');
 Route::post('kegiatan/{post}/tarik', [PostController::class, 'unpublish'])->name('posts.unpublish');
+
+// Galeri: alur sama dengan Kegiatan; foto diunggah satu per satu lewat JSON.
+Route::get('galeri', [AlbumController::class, 'index'])->name('albums.index');
+Route::get('galeri/baru', [AlbumController::class, 'create'])->name('albums.create');
+Route::post('galeri', [AlbumController::class, 'store'])->name('albums.store');
+Route::get('galeri/{album}/ubah', [AlbumController::class, 'edit'])->name('albums.edit');
+Route::get('galeri/{album}/pratinjau', [AlbumController::class, 'preview'])->name('albums.preview');
+Route::put('galeri/{album}', [AlbumController::class, 'update'])->name('albums.update');
+Route::delete('galeri/{album}', [AlbumController::class, 'destroy'])->name('albums.destroy');
+Route::post('galeri/{album}/foto', [AlbumController::class, 'upload'])->middleware('throttle:240,1')->name('albums.upload');
+Route::post('galeri/{album}/terbitkan', [AlbumController::class, 'publish'])->name('albums.publish');
+Route::post('galeri/{album}/kembalikan', [AlbumController::class, 'returnForRevision'])->name('albums.return');
+Route::post('galeri/{album}/tarik', [AlbumController::class, 'unpublish'])->name('albums.unpublish');
 
 Route::get('log-aktivitas', ActivityLogController::class)
     ->middleware('can:view-activity-log')

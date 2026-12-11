@@ -2,15 +2,15 @@
 
 namespace App\Models;
 
-use App\Enums\PostStatus;
-use Illuminate\Database\Eloquent\Builder;
+use App\Models\Concerns\HasReviewWorkflow;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Post extends Model
 {
+    use HasReviewWorkflow;
+
     public const DEFAULT_CATEGORIES = ['Kegiatan', 'Berita', 'Pengumuman', 'Prestasi'];
 
     public const MAX_PHOTOS = 12;
@@ -20,11 +20,7 @@ class Post extends Model
     protected function casts(): array
     {
         return [
-            'status' => PostStatus::class,
             'event_date' => 'date',
-            'published_at' => 'datetime',
-            'submitted_at' => 'datetime',
-            'reviewed_at' => 'datetime',
             'is_featured' => 'boolean',
         ];
     }
@@ -36,40 +32,14 @@ class Post extends Model
         });
     }
 
-    public function author(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'author_id');
-    }
-
-    public function reviewer(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'reviewer_id');
-    }
-
     public function photos(): HasMany
     {
         return $this->hasMany(PostPhoto::class)->orderBy('sort_order')->orderBy('id');
     }
 
-    /** Tulisan yang sudah terbit dan waktunya sudah tiba (yang dijadwalkan belum tampil). */
-    public function scopePublic(Builder $query): void
-    {
-        $query->where('status', PostStatus::Published)->where('published_at', '<=', now());
-    }
-
     public function getRouteKeyName(): string
     {
         return 'id';
-    }
-
-    public function isLive(): bool
-    {
-        return $this->status === PostStatus::Published && $this->published_at?->lte(now());
-    }
-
-    public function isScheduled(): bool
-    {
-        return $this->status === PostStatus::Published && $this->published_at?->isFuture();
     }
 
     public function url(): string

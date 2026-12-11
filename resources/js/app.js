@@ -1,5 +1,6 @@
 import './bootstrap';
 import Alpine from 'alpinejs';
+import { enhanceResizeInputs, shrinkImage } from './images';
 
 window.Alpine = Alpine;
 
@@ -59,6 +60,76 @@ Alpine.data('photoPicker', () => ({
     },
 }));
 
+// Unggahan galeri: foto diperkecil lalu dikirim satu per satu dengan progres.
+Alpine.data('albumUploader', (url, initialItems, max) => ({
+    items: initialItems,
+    queue: [],
+    max,
+    dragging: false,
+    get busy() { return this.queue.some((q) => q.state === 'waiting' || q.state === 'uploading'); },
+    get failed() { return this.queue.filter((q) => q.state === 'error').length; },
+    add(fileList) {
+        const room = this.max - this.items.length - this.queue.filter((q) => q.state !== 'error').length;
+        [...fileList].filter((f) => f.type.startsWith('image/')).slice(0, Math.max(0, room)).forEach((file) => {
+            this.queue.push({ key: Math.random().toString(36).slice(2), name: file.name, file, progress: 0, state: 'waiting', message: '', preview: URL.createObjectURL(file) });
+        });
+        this.run();
+    },
+    async run() {
+        if (this.running) return;
+        this.running = true;
+        // Dua unggahan bersamaan: cukup cepat, tetap ringan untuk hosting bersama.
+        const worker = async () => {
+            let job;
+            while ((job = this.queue.find((q) => q.state === 'waiting'))) {
+                job.state = 'uploading';
+                await this.send(job);
+            }
+        };
+        await Promise.all([worker(), worker()]);
+        this.running = false;
+        if (this.queue.length && !this.failed) {
+            setTimeout(() => { this.queue = this.queue.filter((q) => q.state !== 'done'); }, 1200);
+        }
+    },
+    async send(job) {
+        const file = await shrinkImage(job.file);
+        const body = new FormData();
+        body.append('photo', file);
+        await new Promise((resolve) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', url);
+            xhr.setRequestHeader('Accept', 'application/json');
+            xhr.setRequestHeader('X-CSRF-TOKEN', document.querySelector('meta[name=csrf-token]')?.content ?? '');
+            xhr.upload.onprogress = (e) => { if (e.lengthComputable) job.progress = Math.round((e.loaded / e.total) * 100); };
+            xhr.onload = () => {
+                let data = {};
+                try { data = JSON.parse(xhr.responseText); } catch {}
+                if (xhr.status === 201) {
+                    job.state = 'done';
+                    this.items.push({ ...data, removed: false });
+                } else {
+                    job.state = 'error';
+                    job.message = data.errors?.photo?.[0] ?? data.message ?? (xhr.status === 413 ? 'Foto terlalu besar.' : 'Gagal diunggah.');
+                }
+                resolve();
+            };
+            xhr.onerror = () => { job.state = 'error'; job.message = 'Koneksi terputus.'; resolve(); };
+            xhr.send(body);
+        });
+    },
+    retry() {
+        this.queue.filter((q) => q.state === 'error').forEach((q) => { q.state = 'waiting'; q.progress = 0; q.message = ''; });
+        this.run();
+    },
+    move(i, d) {
+        const j = i + d;
+        if (j < 0 || j >= this.items.length) return;
+        [this.items[i], this.items[j]] = [this.items[j], this.items[i]];
+    },
+}));
+
+enhanceResizeInputs();
 Alpine.start();
 
 // Animasi muncul saat di-scroll dan angka yang berhitung naik.
