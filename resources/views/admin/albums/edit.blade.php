@@ -133,7 +133,7 @@
             </div>
         </aside>
 
-        <div class="sticky bottom-[76px] z-20 flex flex-col-reverse gap-2 rounded-2xl border border-line bg-white/95 p-3 shadow-[0_10px_30px_-12px_rgb(15_42_74/0.25)] backdrop-blur sm:flex-row sm:items-center sm:justify-end lg:bottom-4 xl:col-span-2">
+        <div class="sticky bottom-[76px] z-20 flex flex-col-reverse gap-2 rounded-2xl border border-line bg-white/95 p-3 shadow-[0_10px_30px_-12px_color-mix(in_srgb,var(--color-navy-800)_25%,transparent)] backdrop-blur sm:flex-row sm:items-center sm:justify-end lg:bottom-4 xl:col-span-2">
             <p x-show="busy" x-cloak class="text-sm font-semibold text-navy-700 sm:mr-auto sm:pl-2">Masih mengunggah foto… tunggu sampai selesai sebelum menyimpan.</p>
             @if ($canPublish)
                 @if ($status === PostStatus::Published)

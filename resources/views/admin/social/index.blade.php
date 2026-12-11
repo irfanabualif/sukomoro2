@@ -103,7 +103,7 @@
                 @endforeach
             </ul>
 
-            <div class="sticky bottom-[76px] z-20 mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white/95 p-3 shadow-[0_10px_30px_-12px_rgb(15_42_74/0.25)] backdrop-blur lg:bottom-4" x-show="picked.length" x-cloak>
+            <div class="sticky bottom-[76px] z-20 mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white/95 p-3 shadow-[0_10px_30px_-12px_color-mix(in_srgb,var(--color-navy-800)_25%,transparent)] backdrop-blur lg:bottom-4" x-show="picked.length" x-cloak>
                 <span class="mr-auto pl-2 text-sm font-semibold text-navy-800"><span x-text="picked.length"></span> dipilih</span>
                 @if ($status !== SocialPost::APPROVED)<button type="submit" name="action" value="approve" class="btn-gold h-11 rounded-xl px-5 text-sm font-bold text-navy-800">Tampilkan</button>@endif
                 @if ($status !== SocialPost::HIDDEN)<button type="submit" name="action" value="hide" class="h-11 rounded-xl border border-[#C9D2DE] bg-white px-4 text-sm font-bold text-navy-800">Sembunyikan</button>@endif

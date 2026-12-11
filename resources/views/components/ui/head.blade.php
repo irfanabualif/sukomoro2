@@ -2,7 +2,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0F2A4A">
+<meta name="theme-color" content="{{ \App\Support\Theme::primary() }}">
+@if ($themeCss = \App\Support\Theme::css())<style>{!! $themeCss !!}</style>@endif
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <x-ui.favicons />
 <title>{{ $title ? $title.' · ' : '' }}Dashboard {{ config('app.name') }}</title>

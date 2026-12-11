@@ -9,7 +9,7 @@
             ['Ringkasan', 'admin.dashboard', 'home', true],
         ]],
         ['label' => 'Konten', 'items' => [
-            ['Halaman', null, 'file', $user->can('manage-content')],
+            ['Halaman', 'admin.pages.index', 'file', $user->can('manage-content')],
             ['Kegiatan & Berita', 'admin.posts.index', 'news', true, $pendingPosts],
             ['Guru & Karyawan', 'admin.staff.index', 'users', $user->can('manage-content')],
             ['Struktur Organisasi', 'admin.structure.edit', 'list', $user->can('manage-content')],
@@ -60,7 +60,7 @@
                         @if ($route)
                             <a href="{{ route($route) }}" @class([
                                 'group flex min-h-11 items-center gap-3 rounded-xl px-3 text-[14.5px] font-semibold transition',
-                                'bg-white/12 text-white shadow-[inset_3px_0_0_#C9A227]' => $isActive($route),
+                                'bg-white/12 text-white shadow-[inset_3px_0_0_var(--color-gold-500)]' => $isActive($route),
                                 'text-[#C9D4E2] hover:bg-white/8 hover:text-white' => ! $isActive($route),
                             ]) @if ($isActive($route)) aria-current="page" @endif>
                                 <x-ui.icon :name="$icon" class="size-5 {{ $isActive($route) ? 'text-gold-200' : 'text-[#8FA2BA] group-hover:text-gold-200' }}" />
@@ -135,7 +135,7 @@
         @if ($route)
             <a href="{{ route($route) }}" @class([
                 'flex flex-col items-center justify-center gap-1 text-[11px] font-bold',
-                'text-navy-800 shadow-[inset_0_3px_0_#C9A227]' => $isActive($route),
+                'text-navy-800 shadow-[inset_0_3px_0_var(--color-gold-500)]' => $isActive($route),
                 'text-muted' => ! $isActive($route),
             ])><x-ui.icon :name="$icon" class="size-[22px]" />{{ $label }}</a>
         @else

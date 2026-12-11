@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AlbumController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrgStructureController;
+use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SocialController;
@@ -84,6 +85,15 @@ Route::middleware('can:manage-content')->group(function () {
     Route::put('guru-karyawan/{staff}', [StaffController::class, 'update'])->name('staff.update');
     Route::delete('guru-karyawan/{staff}', [StaffController::class, 'destroy'])->name('staff.destroy');
     Route::post('guru-karyawan/{staff}/geser', [StaffController::class, 'move'])->name('staff.move');
+
+    Route::get('halaman', [PageController::class, 'index'])->name('pages.index');
+    Route::get('halaman/baru', [PageController::class, 'create'])->name('pages.create');
+    Route::post('halaman', [PageController::class, 'store'])->name('pages.store');
+    Route::post('halaman/unggah', [PageController::class, 'upload'])->middleware('throttle:120,1')->name('pages.upload');
+    Route::get('halaman/{page}/ubah', [PageController::class, 'edit'])->name('pages.edit');
+    Route::get('halaman/{page}/pratinjau', [PageController::class, 'preview'])->name('pages.preview');
+    Route::put('halaman/{page}', [PageController::class, 'update'])->name('pages.update');
+    Route::delete('halaman/{page}', [PageController::class, 'destroy'])->name('pages.destroy');
 
     Route::get('struktur-organisasi', [OrgStructureController::class, 'edit'])->name('structure.edit');
     Route::put('struktur-organisasi', [OrgStructureController::class, 'update'])->name('structure.update');

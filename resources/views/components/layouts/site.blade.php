@@ -3,14 +3,9 @@
     $name = setting('identity.name', config('app.name'));
     $c = setting('contact', []);
     $place = collect([$c['village'] ?? null ? 'Desa '.$c['village'] : null, $c['district'] ?? null ? 'Kec. '.$c['district'] : null, $c['regency'] ?? null])->filter()->implode(', ');
-    $nav = [
-        ['Beranda', route('home'), request()->routeIs('home'), 'home'],
-        ['Profil Sekolah', route('profile'), request()->routeIs('profile'), 'building'],
-        ['Kegiatan', route('news.index'), request()->routeIs('news.*'), 'news'],
-        ['Galeri', route('gallery.index'), request()->routeIs('gallery.*'), 'image'],
-        ['Guru & Karyawan', route('staff'), request()->routeIs('staff'), 'users'],
-        ['Kontak', route('home').'#kontak', false, 'call'],
-    ];
+    $nav = \App\Support\SiteMenu::items();
+    // Navigasi bawah HP: item menu yang ditandai, paling banyak lima.
+    $bottomNav = array_slice(array_values(array_filter($nav, fn ($i) => $i[5])), 0, 5);
     $metaDescription = $description ?? setting('hero.subtitle', $name);
     $telHref = 'tel:'.preg_replace('/[^0-9+]/', '', (string) ($c['phone'] ?? ''));
 @endphp
@@ -27,7 +22,8 @@
     <meta property="og:type" content="{{ $type }}">
     @if ($robots)<meta name="robots" content="{{ $robots }}">@endif
     <meta property="og:url" content="{{ url()->current() }}">
-    <meta name="theme-color" content="#0F2A4A">
+    <meta name="theme-color" content="{{ \App\Support\Theme::primary() }}">
+    @if ($themeCss = \App\Support\Theme::css())<style>{!! $themeCss !!}</style>@endif
     <x-ui.favicons />
     @if ($image ?? setting('identity.logo_large_path'))<meta property="og:image" content="{{ $image ?? media_url(setting('identity.logo_large_path')) }}">@endif
     <meta name="twitter:card" content="{{ $image ? 'summary_large_image' : 'summary' }}">
@@ -45,7 +41,7 @@
     <div class="container-site flex h-[68px] items-center justify-between gap-6 lg:h-[84px]">
         <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-3">
             @if (setting('identity.logo_path'))
-                <img src="{{ media_url(setting('identity.logo_path')) }}" alt="Logo {{ $name }}" width="40" height="53" class="h-11 w-auto shrink-0 drop-shadow-[0_2px_4px_rgb(15_42_74/0.25)] lg:h-[54px]">
+                <img src="{{ media_url(setting('identity.logo_path')) }}" alt="Logo {{ $name }}" width="40" height="53" class="h-11 w-auto shrink-0 drop-shadow-[0_2px_4px_color-mix(in_srgb,var(--color-navy-800)_25%,transparent)] lg:h-[54px]">
             @else
                 <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-navy-800 text-sm font-extrabold text-gold-200">{{ setting('identity.monogram', 'S') }}</span>
             @endif
@@ -56,8 +52,8 @@
         </a>
         <nav class="hidden lg:block" aria-label="Menu utama">
             <ul class="flex items-center gap-1 text-[15px] font-semibold">
-                @foreach ($nav as [$label, $href, $active])
-                    <li><a href="{{ $href }}" @class(['relative inline-flex h-11 items-center rounded-full px-4 transition', 'bg-navy-800 text-white' => $active, 'text-[#33465F] hover:bg-canvas hover:text-navy-800' => ! $active]) @if ($active) aria-current="page" @endif>{{ $label }}</a></li>
+                @foreach ($nav as [$label, $href, $active, , $external])
+                    <li><a href="{{ $href }}" @if ($external) target="_blank" rel="noopener" @endif @class(['relative inline-flex h-11 items-center rounded-full px-4 transition', 'bg-navy-800 text-white' => $active, 'text-[#33465F] hover:bg-canvas hover:text-navy-800' => ! $active]) @if ($active) aria-current="page" @endif>{{ $label }}</a></li>
                 @endforeach
             </ul>
         </nav>
@@ -83,7 +79,7 @@
         </div>
         <ul class="relative space-y-1 p-4">
             @foreach ($nav as [$label, $href, $active, $icon])
-                <li><a href="{{ $href }}" @click="menu = false" @class(['flex min-h-12 items-center gap-3 rounded-xl px-4 text-[16px] font-semibold', 'bg-white/12 shadow-[inset_3px_0_0_#C9A227]' => $active, 'text-[#D6DEE8] hover:bg-white/8' => ! $active])><x-ui.icon :name="$icon" class="size-5 text-gold-200" />{{ $label }}</a></li>
+                <li><a href="{{ $href }}" @click="menu = false" @class(['flex min-h-12 items-center gap-3 rounded-xl px-4 text-[16px] font-semibold', 'bg-white/12 shadow-[inset_3px_0_0_var(--color-gold-500)]' => $active, 'text-[#D6DEE8] hover:bg-white/8' => ! $active])><x-ui.icon :name="$icon" class="size-5 text-gold-200" />{{ $label }}</a></li>
             @endforeach
         </ul>
         @if (! empty($c['phone']))
@@ -148,12 +144,15 @@
 </footer>
 
 {{-- Navigasi bawah (HP) --}}
-<nav class="fixed inset-x-0 bottom-0 z-40 grid h-[68px] grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(15_42_74/0.08)] backdrop-blur lg:hidden" aria-label="Navigasi cepat">
-    @foreach ([['Beranda', $nav[0]], ['Profil', $nav[1]], ['Kegiatan', $nav[2]], ['Galeri', $nav[3]], ['Kontak', $nav[5]]] as [$short, [, $href, $active, $icon]])
-        <a href="{{ $href }}" @class(['flex flex-col items-center justify-center gap-1 text-[11px] font-bold', 'text-navy-800 shadow-[inset_0_3px_0_#C9A227]' => $active, 'text-muted' => ! $active])>
+@if (count($bottomNav) >= 2)
+<nav class="fixed inset-x-0 bottom-0 z-40 grid h-[68px] {{ [2 => 'grid-cols-2', 3 => 'grid-cols-3', 4 => 'grid-cols-4', 5 => 'grid-cols-5'][count($bottomNav)] }} border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_color-mix(in_srgb,var(--color-navy-800)_8%,transparent)] backdrop-blur lg:hidden" aria-label="Navigasi cepat">
+    @foreach ($bottomNav as [$label, $href, $active, $icon])
+        @php $short = (string) \Illuminate\Support\Str::of($label)->before(' &')->before(' Sekolah')->limit(12, '…'); @endphp
+        <a href="{{ $href }}" @class(['flex flex-col items-center justify-center gap-1 text-[11px] font-bold', 'text-navy-800 shadow-[inset_0_3px_0_var(--color-gold-500)]' => $active, 'text-muted' => ! $active])>
             <x-ui.icon :name="$icon" class="size-[22px]" />{{ $short }}
         </a>
     @endforeach
 </nav>
+@endif
 </body>
 </html>

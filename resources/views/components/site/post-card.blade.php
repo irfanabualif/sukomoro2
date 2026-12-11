@@ -27,7 +27,7 @@
             'text-[28px] leading-[1.15] lg:text-[38px]' => $size === 'lg',
             'line-clamp-3 text-[16px] leading-snug sm:text-[17px]' => $size === 'row',
         ])>
-            <a href="{{ $post->url() }}" class="bg-[linear-gradient(#C9A227,#C9A227)] bg-[length:0%_2px] bg-left-bottom bg-no-repeat pb-0.5 transition-[background-size] duration-500 group-hover:bg-[length:100%_2px] after:absolute after:inset-0 after:content-['']">{{ $post->title }}</a>
+            <a href="{{ $post->url() }}" class="bg-[linear-gradient(var(--color-gold-500),var(--color-gold-500))] bg-[length:0%_2px] bg-left-bottom bg-no-repeat pb-0.5 transition-[background-size] duration-500 group-hover:bg-[length:100%_2px] after:absolute after:inset-0 after:content-['']">{{ $post->title }}</a>
         </{{ $heading }}>
         @if ($size !== 'row')
             <p @class(['mt-2 text-muted', 'line-clamp-2 text-[15px] leading-relaxed' => in_array($size, ['md', 'xl']), 'line-clamp-3 text-[16.5px] leading-relaxed lg:mt-4' => $size === 'lg'])>{{ $post->summary() }}</p>

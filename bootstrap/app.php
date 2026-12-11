@@ -18,6 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->prefix('admin')
                 ->name('admin.')
                 ->group(base_path('routes/admin.php'));
+
+            // Halaman buatan (/spmb, /ekstrakurikuler, ...) didaftarkan PALING AKHIR agar tidak menutupi rute lain.
+            Route::middleware('web')->get('{slug}', [\App\Http\Controllers\PageController::class, 'show'])
+                ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('page.show');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

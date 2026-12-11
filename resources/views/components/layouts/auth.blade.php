@@ -18,7 +18,7 @@
         </div>
         <div class="relative mt-8 hidden lg:block">
             <p class="eyebrow text-gold-200!">Ruang kerja admin</p>
-            <h2 class="mt-4 max-w-md text-4xl font-extrabold leading-tight tracking-tight">Kelola website sekolah dari mana saja, <span class="bg-gradient-to-r from-[#F6DE8D] to-gold-500 bg-clip-text text-transparent">aman dan rapi</span>.</h2>
+            <h2 class="mt-4 max-w-md text-4xl font-extrabold leading-tight tracking-tight">Kelola website sekolah dari mana saja, <span class="bg-gradient-to-r from-gold-200 to-gold-500 bg-clip-text text-transparent">aman dan rapi</span>.</h2>
             <p class="mt-4 max-w-md text-[15px] leading-relaxed text-[#D6DEE8]">Akses dilindungi password dan verifikasi dua langkah. Setiap login dan perubahan penting tercatat di log aktivitas.</p>
         </div>
         <p class="relative mt-6 hidden text-xs text-[#9FB0C6] lg:block">&copy; {{ now()->year }} {{ setting('identity.name', config('app.name')) }}</p>

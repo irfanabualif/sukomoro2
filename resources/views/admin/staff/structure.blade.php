@@ -98,7 +98,7 @@
             @endforeach
         </div>
 
-        <div class="sticky bottom-[76px] z-20 mt-6 flex items-center justify-between gap-3 rounded-2xl border border-line bg-white/95 p-3 shadow-[0_10px_30px_-12px_rgb(15_42_74/0.25)] backdrop-blur lg:bottom-4">
+        <div class="sticky bottom-[76px] z-20 mt-6 flex items-center justify-between gap-3 rounded-2xl border border-line bg-white/95 p-3 shadow-[0_10px_30px_-12px_color-mix(in_srgb,var(--color-navy-800)_25%,transparent)] backdrop-blur lg:bottom-4">
             <p class="hidden pl-2 text-sm text-muted sm:block">Perubahan baru tersimpan setelah tombol ini ditekan.</p>
             <button type="submit" class="btn-navy h-12 w-full rounded-xl px-6 text-[15px] font-bold text-white sm:w-auto">Simpan struktur</button>
         </div>

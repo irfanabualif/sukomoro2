@@ -129,6 +129,79 @@ Alpine.data('albumUploader', (url, initialItems, max) => ({
     },
 }));
 
+// Editor halaman berbasis blok. Isi dikirim sebagai JSON dan dibersihkan ulang di server.
+Alpine.data('pageBuilder', (initial, blanks, uploadUrl) => ({
+    blocks: (initial || []).map((b) => ({ ...b, key: b.id || Math.random().toString(36).slice(2) })),
+    adding: false,
+    busy: 0,
+    error: '',
+    uid() { return Math.random().toString(36).slice(2, 12); },
+    add(type, at = null) {
+        const block = { id: this.uid(), key: this.uid(), type, data: JSON.parse(JSON.stringify(blanks[type])) };
+        at === null ? this.blocks.push(block) : this.blocks.splice(at + 1, 0, block);
+        this.adding = false;
+        this.$nextTick(() => document.getElementById('blk-' + block.key)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    },
+    move(i, d) {
+        const j = i + d;
+        if (j < 0 || j >= this.blocks.length) return;
+        [this.blocks[i], this.blocks[j]] = [this.blocks[j], this.blocks[i]];
+    },
+    moveItem(list, i, d) {
+        const j = i + d;
+        if (j < 0 || j >= list.length) return;
+        [list[i], list[j]] = [list[j], list[i]];
+    },
+    serialized() {
+        return JSON.stringify(this.blocks.map(({ id, type, data }) => ({ id, type, data })));
+    },
+    async send(file, kind) {
+        const body = new FormData();
+        body.append('kind', kind);
+        body.append('file', kind === 'image' ? await shrinkImage(file) : file);
+        const res = await fetch(uploadUrl, {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' },
+            body,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.errors?.file?.[0] ?? data.message ?? (res.status === 413 ? 'Berkas terlalu besar.' : 'Gagal mengunggah.'));
+        return data;
+    },
+    async uploadImage(block, event) {
+        const file = event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+        this.busy++;
+        this.error = '';
+        try {
+            const data = await this.send(file, 'image');
+            block.data.path = data.path;
+            block.data.url = data.url;
+        } catch (e) {
+            this.error = e.message;
+        } finally {
+            this.busy--;
+        }
+    },
+    async uploadFiles(block, event) {
+        const files = [...event.target.files];
+        event.target.value = '';
+        for (const file of files) {
+            this.busy++;
+            this.error = '';
+            try {
+                const data = await this.send(file, 'file');
+                block.data.items.push({ label: data.label, path: data.path, size: data.size, url: data.url });
+            } catch (e) {
+                this.error = file.name + ': ' + e.message;
+            } finally {
+                this.busy--;
+            }
+        }
+    },
+}));
+
 enhanceResizeInputs();
 Alpine.start();
 

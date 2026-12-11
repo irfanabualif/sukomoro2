@@ -4,11 +4,17 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Page;
+use App\Support\HomeSections;
 use App\Support\ImageStore;
+use App\Support\SiteMenu;
+use App\Support\Theme;
 use App\Support\SiteSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class SettingsController extends Controller
@@ -18,6 +24,9 @@ class SettingsController extends Controller
         'identitas' => ['Identitas & logo', 'Nama, data resmi, dan logo sekolah'],
         'kontak' => ['Kontak & media sosial', 'Alamat, telepon, peta, dan akun resmi'],
         'beranda' => ['Beranda', 'Judul besar dan kalimat pembuka'],
+        'susunan-beranda' => ['Susunan beranda', 'Urutan, judul, dan tampil/sembunyi blok'],
+        'menu' => ['Menu navigasi', 'Menu di atas, di HP, dan di footer'],
+        'tema' => ['Warna tema', 'Warna utama dan warna aksen'],
         'sambutan' => ['Sambutan kepala sekolah', 'Teks sambutan di Profil dan Beranda'],
         'visi-misi' => ['Visi, misi & tujuan', 'Visi, indikator, misi, dan tujuan sekolah'],
         'program' => ['Program sekolah', 'Program unggulan dan tema Jumat Bermakna'],
@@ -264,6 +273,87 @@ class SettingsController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['post_categories' => 'Sisakan minimal satu kategori.']);
         }
         $this->settings->set('post_categories', $list);
+    }
+
+    private function saveSusunanBeranda(Request $request): void
+    {
+        $data = $request->validate([
+            'sections' => ['required', 'array'],
+            'sections.*.key' => ['required', Rule::in(array_keys(HomeSections::DEFAULTS))],
+            'sections.*.visible' => ['nullable', 'boolean'],
+            'sections.*.label' => ['nullable', 'string', 'max:60'],
+            'sections.*.title' => ['nullable', 'string', 'max:150'],
+        ], ['sections.*.title.max' => 'Judul blok paling panjang 150 karakter.']);
+
+        $this->settings->set('home', array_merge($this->settings->get('home', []), [
+            'sections' => collect($data['sections'])->unique('key')->map(fn ($s) => [
+                'key' => $s['key'],
+                'visible' => (bool) ($s['visible'] ?? false),
+                'label' => filled($s['label'] ?? null) ? trim($s['label']) : null,
+                'title' => filled($s['title'] ?? null) ? trim($s['title']) : null,
+            ])->values()->all(),
+        ]));
+    }
+
+    private function saveMenu(Request $request): void
+    {
+        $data = $request->validate([
+            'items' => ['required', 'array', 'min:1', 'max:'.SiteMenu::MAX],
+            'items.*.label' => ['required', 'string', 'max:40'],
+            'items.*.target' => ['required', 'string', 'max:255'],
+            'items.*.url' => ['nullable', 'string', 'max:255'],
+            'items.*.bottom' => ['nullable', 'boolean'],
+        ], [
+            'items.min' => 'Menu minimal berisi satu item.',
+            'items.max' => 'Menu paling banyak '.SiteMenu::MAX.' item agar tetap rapi di layar.',
+            'items.*.label.required' => 'Setiap item menu perlu nama.',
+        ]);
+
+        $items = [];
+        foreach ($data['items'] as $i => $item) {
+            $target = $item['target'];
+            if ($target === 'url') {
+                $url = trim((string) ($item['url'] ?? ''));
+                if (! preg_match('#^https://[^\s"<>]+$#', $url)) {
+                    throw ValidationException::withMessages(["items.$i.url" => 'Tautan luar harus diawali https://']);
+                }
+                $items[] = ['type' => 'url', 'value' => $url];
+            } elseif (str_starts_with($target, 'page:') && Page::whereKey((int) substr($target, 5))->exists()) {
+                $items[] = ['type' => 'page', 'value' => (string) (int) substr($target, 5)];
+            } elseif (isset(SiteMenu::BUILT_IN[$target])) {
+                $items[] = ['type' => 'route', 'value' => $target];
+            } else {
+                throw ValidationException::withMessages(["items.$i.target" => 'Tujuan menu tidak dikenal.']);
+            }
+            $items[array_key_last($items)] += ['label' => trim($item['label']), 'bottom' => (bool) ($item['bottom'] ?? false)];
+        }
+        if (collect($items)->where('bottom', true)->count() > 5) {
+            throw ValidationException::withMessages(['items' => 'Navigasi bawah di HP paling banyak 5 item. Kurangi centang "Di HP".']);
+        }
+
+        $this->settings->set('menu', $items);
+    }
+
+    private function saveTema(Request $request): void
+    {
+        $request->merge([
+            'primary' => strtoupper('#'.ltrim((string) $request->input('primary'), '#')),
+            'accent' => strtoupper('#'.ltrim((string) $request->input('accent'), '#')),
+        ]);
+        $data = $request->validate([
+            'primary' => ['required', 'regex:/^#[0-9A-F]{6}$/'],
+            'accent' => ['required', 'regex:/^#[0-9A-F]{6}$/'],
+        ], ['regex' => 'Tulis kode warna 6 digit, misalnya #0F2A4A.'], ['primary' => 'warna utama', 'accent' => 'warna aksen']);
+
+        // Teks putih harus tetap terbaca di atas warna utama, dan tombol aksen tetap terbaca dengan teks warna utama.
+        if (Theme::contrast($data['primary'], '#FFFFFF') < 7) {
+            throw ValidationException::withMessages(['primary' => 'Warna utama terlalu terang; teks putih di atasnya sulit dibaca. Pilih warna yang lebih gelap.']);
+        }
+        if (Theme::contrast($data['accent'], $data['primary']) < 4.5) {
+            throw ValidationException::withMessages(['accent' => 'Warna aksen terlalu mirip dengan warna utama; tulisan pada tombol akan sulit dibaca. Pilih aksen yang lebih terang.']);
+        }
+
+        $this->settings->set('theme', ['primary' => $data['primary'], 'accent' => $data['accent']]);
     }
 
     private function saveHalamanHukum(Request $request): void

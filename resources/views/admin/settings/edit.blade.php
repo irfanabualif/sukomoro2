@@ -7,7 +7,7 @@
                     <li class="shrink-0">
                         <a href="{{ route('admin.settings.edit', $slug) }}" @class([
                             'flex h-10 items-center rounded-full px-4 text-sm font-bold transition lg:h-auto lg:flex-col lg:items-start lg:rounded-xl lg:px-4 lg:py-3',
-                            'bg-navy-800 text-white lg:shadow-[inset_3px_0_0_#C9A227]' => $section === $slug,
+                            'bg-navy-800 text-white lg:shadow-[inset_3px_0_0_var(--color-gold-500)]' => $section === $slug,
                             'border border-line bg-white text-navy-800 hover:bg-canvas lg:border-transparent lg:bg-transparent lg:hover:bg-white' => $section !== $slug,
                         ]) @if ($section === $slug) aria-current="page" x-data x-init="$el.scrollIntoView({ inline: 'center', block: 'nearest' })" @endif>
                             {{ $label }}
@@ -23,7 +23,7 @@
             <div class="card space-y-7 p-5 sm:p-7">
                 @include('admin.settings.sections.'.$section)
             </div>
-            <div class="sticky bottom-[76px] z-20 mt-5 flex items-center justify-between gap-3 rounded-2xl border border-line bg-white/95 p-3 shadow-[0_10px_30px_-12px_rgb(15_42_74/0.25)] backdrop-blur lg:bottom-4">
+            <div class="sticky bottom-[76px] z-20 mt-5 flex items-center justify-between gap-3 rounded-2xl border border-line bg-white/95 p-3 shadow-[0_10px_30px_-12px_color-mix(in_srgb,var(--color-navy-800)_25%,transparent)] backdrop-blur lg:bottom-4">
                 <a href="{{ url('/') }}" target="_blank" rel="noopener" class="hidden items-center gap-1.5 pl-2 text-sm font-semibold text-navy-700 hover:underline sm:inline-flex">Lihat website <x-ui.icon name="external" class="size-3.5" /></a>
                 <button type="submit" class="btn-navy h-12 w-full rounded-xl px-6 text-[15px] font-bold text-white sm:w-auto">Simpan {{ strtolower($sections[$section][0]) }}</button>
             </div>

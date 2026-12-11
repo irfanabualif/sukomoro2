@@ -15,6 +15,6 @@
         sync(); f.addEventListener('input', sync)">
     <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#9FB0C6]">Pratinjau</p>
     <p class="mt-4 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gold-200"><span class="h-px w-6 bg-gold-400"></span><span x-text="e"></span></p>
-    <p class="mt-3 text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-[34px]"><span x-text="t"></span> <span class="block bg-gradient-to-r from-[#F6DE8D] via-gold-400 to-gold-500 bg-clip-text text-transparent" x-text="h"></span></p>
+    <p class="mt-3 text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-[34px]"><span x-text="t"></span> <span class="block bg-gradient-to-r from-gold-200 via-gold-400 to-gold-500 bg-clip-text text-transparent" x-text="h"></span></p>
     <p class="mt-3 max-w-lg text-sm leading-relaxed text-[#D6DEE8]" x-text="s"></p>
 </div>
