@@ -23,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->singleton(\App\Support\SiteSettings::class);
     }
 
     public function boot(): void

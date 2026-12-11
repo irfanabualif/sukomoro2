@@ -2,15 +2,18 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class HalamanDepanTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_halaman_depan_tampil_dengan_nama_sekolah(): void
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee(config('app.name'));
+            ->assertSee(setting('identity.name'));
     }
 
     public function test_header_keamanan_terpasang(): void

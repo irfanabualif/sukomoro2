@@ -1,11 +1,8 @@
 <?php
 
+use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    $releaseFile = base_path('RELEASE');
-
-    return view('segera', [
-        'release' => is_file($releaseFile) ? trim(file_get_contents($releaseFile)) : null,
-    ]);
-})->name('beranda');
+Route::get('/', [SiteController::class, 'home'])->name('home');
+Route::get('profil', [SiteController::class, 'profile'])->name('profile');
+Route::get('guru-dan-karyawan', [SiteController::class, 'staff'])->name('staff');

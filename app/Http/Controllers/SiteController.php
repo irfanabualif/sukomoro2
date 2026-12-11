@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\OrgPosition;
+use App\Models\StaffMember;
+use Illuminate\View\View;
+
+class SiteController extends Controller
+{
+    public function home(): View
+    {
+        $staff = StaffMember::visible()->with('positions')->get();
+
+        return view('site.home', [
+            'teachers' => $staff->where('type', StaffMember::TYPE_TEACHER)->values(),
+            'staffCount' => $staff->where('type', StaffMember::TYPE_STAFF)->count(),
+            'positions' => $this->positions(),
+        ]);
+    }
+
+    public function profile(): View
+    {
+        return view('site.profile');
+    }
+
+    public function staff(): View
+    {
+        $staff = StaffMember::visible()->with('positions')->get();
+
+        return view('site.staff', [
+            'teachers' => $staff->where('type', StaffMember::TYPE_TEACHER)->values(),
+            'administrative' => $staff->where('type', StaffMember::TYPE_STAFF)->values(),
+            'positions' => $this->positions(),
+        ]);
+    }
+
+    /** @return \Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, OrgPosition>> */
+    private function positions()
+    {
+        return OrgPosition::with('staffMember')->orderBy('sort_order')->get()
+            // Jabatan milik pegawai yang disembunyikan atau sudah dihapus tidak ditampilkan.
+            ->filter(fn (OrgPosition $p) => ($p->staffMember?->is_visible ?? true) && $p->holderName() !== '')
+            ->groupBy('group');
+    }
+}

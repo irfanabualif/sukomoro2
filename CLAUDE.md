@@ -10,6 +10,12 @@ Website + dashboard admin SMP Negeri 2 Sukomoro. Konsep lengkap ada di dokumen k
 - Peran: Super Admin, Editor (operator/TU), Kontributor (guru, konten masuk sebagai draf).
 - Postingan medsos masuk antrean dan tampil setelah disetujui Editor.
 
+## Data sekolah
+
+- Data awal (identitas, visi-misi-tujuan, guru & karyawan, struktur organisasi, program) diisi sekali oleh migrasi `seed_initial_school_profile` dari `database/seeders/SchoolProfileSeeder.php`; sumbernya Bahan_Profil_Sekolah.pdf (Agustus 2026). Migrasi itu tidak menimpa data yang sudah ada.
+- Pengaturan situs disimpan di tabel `settings` (key -> JSON); baca dengan `setting('identity.name')`.
+- Data pribadi pegawai yang TIDAK boleh disimpan/ditampilkan: tempat/tanggal lahir, nomor Karpeg, NPWP, golongan, TMT. NIP disimpan tetapi hanya tampil jika `display.show_nip` dan `show_nip` per orang sama-sama aktif.
+
 ## Batasan hosting (cPanel shared, website.co.id Ultimate)
 
 - PHP 8.3 di `/opt/alt/php83/usr/bin/php`; Composer & Git tersedia; tidak ada Node di server (aset dibangun di GitHub Actions).
