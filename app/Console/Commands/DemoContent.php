@@ -40,20 +40,23 @@ class DemoContent extends Command
         if ($this->option('hapus')) {
             return $this->remove($settings);
         }
+        $json = (string) file_get_contents(base_path(self::SOURCE.'/content.json'));
+        $version = md5($json);
         if ($settings->get('demo')) {
-            if ($this->option('jika-belum')) {
-                $this->line('Konten contoh sudah ada, dilewati.');
+            // --jika-belum: lewati jika versi konten sama; versi baru menggantikan yang lama.
+            if ($this->option('jika-belum') && $settings->get('demo.version') === $version) {
+                $this->line('Konten contoh sudah terbaru, dilewati.');
 
                 return self::SUCCESS;
             }
             $this->remove($settings);
         }
 
-        $data = json_decode((string) file_get_contents(base_path(self::SOURCE.'/content.json')), true);
+        $data = json_decode($json, true);
         $author = User::whereIn('role', ['super_admin', 'editor'])->orderBy('id')->value('id');
         $record = ['posts' => [], 'albums' => [], 'pages' => [], 'files' => [], 'previous' => []];
 
-        DB::transaction(function () use ($data, $author, $settings, &$record) {
+        DB::transaction(function () use ($data, $author, $settings, $version, &$record) {
             foreach ($data['posts'] as $p) {
                 $date = Carbon::parse($p['date']);
                 $post = new Post([
@@ -99,15 +102,18 @@ class DemoContent extends Command
                 $record['albums'][] = $album->id;
             }
 
-            // Halaman Ekstrakurikuler
-            $blocks = [['id' => Str::lower(Str::random(10)), 'type' => 'text', 'data' => ['heading' => 'Tumbuh di luar kelas', 'body' => "Ekstrakurikuler membantu murid menemukan bakat, berlatih kepemimpinan, dan berprestasi. Setiap murid boleh memilih satu hingga dua kegiatan selain Pramuka.\n\nPendaftaran dibuka setiap awal tahun pelajaran melalui wali kelas."]]];
-            foreach ($data['ekskul'] as $i => $e) {
-                $blocks[] = ['id' => Str::lower(Str::random(10)), 'type' => 'image_text', 'data' => [
-                    'path' => $this->copy($e['file'], 'pages/demo', $record), 'heading' => $e['title'], 'body' => $e['body'], 'side' => $i % 2 ? 'right' : 'left',
-                ]];
+            // Halaman Ekstrakurikuler (blok dari content.json; berkas gambar disalin ke disk public)
+            $blocks = [];
+            foreach ($data['ekskul_blocks'] as $b) {
+                $type = $b['type'];
+                $d = collect($b)->except(['type', 'file'])->all();
+                if (isset($b['file'])) {
+                    $d['path'] = $this->copy($b['file'], 'pages/demo', $record);
+                }
+                $blocks[] = ['id' => Str::lower(Str::random(10)), 'type' => $type, 'data' => $d];
             }
             $blocks[] = ['id' => Str::lower(Str::random(10)), 'type' => 'cta', 'data' => ['heading' => 'Ingin bergabung?', 'body' => 'Tanyakan jadwal latihan kepada wali kelas atau pembina ekstrakurikuler.', 'button_label' => 'Lihat kontak sekolah', 'button_url' => '/#kontak']];
-            $page = new Page(['title' => 'Ekstrakurikuler', 'slug' => 'ekstrakurikuler', 'label' => 'Kegiatan murid', 'summary' => 'Pramuka, bola voli, seni tari, tahfidz, dan klub koding untuk mengembangkan bakat murid.', 'blocks' => PageBlocks::clean($blocks)]);
+            $page = new Page(['title' => 'Ekstrakurikuler', 'slug' => 'ekstrakurikuler', 'label' => 'Kegiatan murid', 'summary' => 'Pramuka, karawitan, drumband, music band, tari, PMR, serta atletik dan futsal untuk mengembangkan bakat murid.', 'blocks' => PageBlocks::clean($blocks)]);
             $page->status = 'published';
             $page->published_at = now();
             $page->save();
@@ -137,7 +143,7 @@ class DemoContent extends Command
             $sas = Post::whereIn('id', $record['posts'])->where('title', 'like', '%Semester Ganjil 2026/2027%')->first();
             $settings->set('announcement', [
                 'enabled' => true,
-                'message' => 'Sumatif Akhir Semester ganjil berlangsung 7–12 Desember 2026. Pembagian rapor 19 Desember 2026.',
+                'message' => 'Sumatif Akhir Semester ganjil 2026/2027: kelas VII–VIII 1–8 Desember, kelas IX 7–10 Desember 2026.',
                 'link_label' => 'Lihat jadwal',
                 'link_url' => $sas ? '/kegiatan/'.$sas->slug : '/kegiatan',
                 'style' => 'gold', 'starts_at' => null, 'ends_at' => null, 'dismissible' => true, 'scope' => 'all',
@@ -156,7 +162,7 @@ class DemoContent extends Command
             $menu[] = ['type' => 'route', 'value' => 'contact', 'label' => 'Kontak', 'bottom' => true];
             $settings->set('menu', $menu);
 
-            $settings->set('demo', $record + ['created_at' => now()->toIso8601String()]);
+            $settings->set('demo', $record + ['version' => $version, 'created_at' => now()->toIso8601String()]);
         });
 
         $this->info(sprintf('Konten contoh diisi: %d kabar, %d album, %d halaman, bar pengumuman, dan menu.', count($record['posts']), count($record['albums']), count($record['pages']) + 1));
@@ -191,7 +197,7 @@ class DemoContent extends Command
             Setting::where('key', 'demo')->delete();
         });
         Storage::disk('public')->delete($record['files'] ?? []);
-        app()->forgetInstance(SiteSettings::class);
+        $settings->flush();
 
         $this->info('Konten contoh dihapus dan pengaturan dikembalikan.');
 

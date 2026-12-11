@@ -80,7 +80,9 @@ jobs:
 
       - name: Paket rilis
         run: |
-          tar czf /tmp/release.tgz \
+          # Konten contoh (foto, ~10 MB) hanya ikut ke staging.
+          EXTRA=""; [ "${{ steps.target.outputs.name }}" = "production" ] && EXTRA="--exclude=./database/demo"
+          tar czf /tmp/release.tgz $EXTRA \
             --exclude=./.git --exclude=./node_modules --exclude=./tests \
             --exclude=./.github --exclude=./storage --exclude='./.env*' .
 

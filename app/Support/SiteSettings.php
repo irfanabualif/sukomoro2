@@ -31,6 +31,12 @@ class SiteSettings
         return Arr::get($this->all(), $key, $default);
     }
 
+    /** Muat ulang dari database pada akses berikutnya. */
+    public function flush(): void
+    {
+        $this->values = null;
+    }
+
     public function set(string $key, mixed $value): void
     {
         Setting::updateOrCreate(['key' => $key], ['value' => $value]);

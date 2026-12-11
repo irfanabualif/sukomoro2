@@ -21,19 +21,27 @@ class DemoContentTest extends TestCase
         $menuBefore = setting('menu');
 
         $this->artisan('demo:isi')->assertSuccessful();
-        $this->assertSame(22, Post::count());
-        $this->assertSame(8, Album::count());
+        $this->assertSame(23, Post::count());
+        $this->assertSame(7, Album::count());
         $this->assertSame('published', Page::where('slug', 'spmb')->value('status'));
         Storage::disk('public')->assertExists(Post::first()->cover_path);
 
-        $this->get('/')->assertOk()->assertSee('Sumatif Akhir Semester ganjil')->assertSee('Ekstrakurikuler');
-        $this->get('/kegiatan')->assertOk()->assertSee('Tim Voli Putri Raih Juara 2');
-        $this->get('/galeri')->assertOk()->assertSee('Persami Pramuka 2025');
-        $this->get('/ekstrakurikuler')->assertOk()->assertSee('Klub koding');
+        $this->get('/')->assertOk()->assertSee('Sumatif Akhir Semester ganjil 2026/2027')->assertSee('Ekstrakurikuler');
+        $this->get('/kegiatan')->assertOk()->assertSee('Alfian Arsandhi Lolos OSN-K IPA');
+        $this->get('/galeri')->assertOk()->assertSee('Verifikasi Lapang Adiwiyata 2024');
+        $this->get('/ekstrakurikuler')->assertOk()->assertSee('Karawitan');
         $this->get('/spmb')->assertOk()->assertSee('2–6 Juni 2027');
 
+        $firstId = Post::min('id');
+        $this->artisan('demo:isi --jika-belum')->expectsOutputToContain('sudah terbaru')->assertSuccessful();
+        $this->assertSame($firstId, Post::min('id'));
+
+        // Versi lama (misalnya dari deploy sebelumnya) diganti dengan versi baru.
+        $demo = setting('demo'); $demo['version'] = 'lama';
+        app(\App\Support\SiteSettings::class)->set('demo', $demo);
         $this->artisan('demo:isi --jika-belum')->assertSuccessful();
-        $this->assertSame(22, Post::count());
+        $this->assertSame(23, Post::count());
+        $this->assertNotSame($firstId, Post::min('id'));
 
         $files = setting('demo.files');
         $this->artisan('demo:isi --hapus')->assertSuccessful();

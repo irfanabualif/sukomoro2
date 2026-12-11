@@ -40,7 +40,7 @@ Website + dashboard admin SMP Negeri 2 Sukomoro. Konsep lengkap ada di dokumen k
 
 ## Konten contoh (staging)
 
-- `php artisan demo:isi` mengisi 22 kabar, 8 album, halaman Ekstrakurikuler, SPMB (dengan tanggal contoh), bar pengumuman, dan menu dari `database/demo/` (ilustrasi flat tanpa wajah, dibuat dengan cairo; sumber generator tidak ikut repo). Semua dicatat di `setting('demo')`; `php artisan demo:isi --hapus` menghapus bersih dan mengembalikan menu/pengumuman/SPMB. Deploy staging menjalankan `demo:isi --jika-belum`; produksi menolak tanpa `--paksa`.
+- `php artisan demo:isi` mengisi 23 kabar, 7 album, halaman Ekstrakurikuler, SPMB (dengan tanggal contoh), bar pengumuman, dan menu dari `database/demo/` (foto & poster resmi dari Halaman Facebook sekolah, Okt 2024–Nov 2026; isi tulisan hanya memuat fakta yang tampak di foto/poster). Semua dicatat di `setting('demo')` beserta versi (md5 content.json); `php artisan demo:isi --hapus` menghapus bersih dan mengembalikan menu/pengumuman/SPMB. Deploy staging menjalankan `demo:isi --jika-belum` (mengganti bila versi berubah); produksi menolak tanpa `--paksa` dan paket rilis produksi tidak menyertakan `database/demo`.
 
 ## Batasan hosting (cPanel shared, website.co.id Ultimate)
 
