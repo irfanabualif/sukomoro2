@@ -27,6 +27,10 @@ Website + dashboard admin SMP Negeri 2 Sukomoro. Konsep lengkap ada di dokumen k
 
 Biru dongker `#0F2A4A` + emas `#C9A227`, font Plus Jakarta Sans, gradasi berlapis dan motif titik halus pada bagian gelap, garis emas sebagai aksen label.
 
+Gaya (dipilih Desember 2026): **campuran editorial + bento**. Beranda memakai blok bento (`.tile-light`, `.tile-soft`, `.tile-gold`, `.tile-navy`) untuk angka, sambutan, dan program; halaman lain bergaya editorial (`<x-site.chapter>`: label bernomor di kiri, garis tipis `.rule`, judul besar `.display`, hampir tanpa kartu). Animasi: `data-reveal` (muncul saat di-scroll) dan `data-count` (angka berhitung naik), keduanya mati jika pengguna memilih kurangi gerak.
+
+Logo resmi: `public/images/logo-smpn2-sukomoro.webp` (besar) dan `-160.png` (header); favicon di `public/`. Gambar dari pengaturan dirender dengan `media_url()`.
+
 ## Perintah
 
 - Test: `php artisan test`

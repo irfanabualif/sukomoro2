@@ -17,6 +17,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
+    <script>document.documentElement.classList.add('js')</script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ? $title.' · '.$name : $name.' · '.setting('identity.level') }}</title>
     <meta name="description" content="{{ $metaDescription }}">
@@ -25,6 +26,8 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta name="theme-color" content="#0F2A4A">
+    <x-ui.favicons />
+    @if (setting('identity.logo_large_path'))<meta property="og:image" content="{{ media_url(setting('identity.logo_large_path')) }}">@endif
     <link rel="canonical" href="{{ url()->current() }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,51 +37,36 @@
 <body class="bg-white font-sans text-ink antialiased" x-data="{ menu: false }" @keydown.escape.window="menu = false">
 <a href="#isi" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:font-bold">Lompat ke isi</a>
 
-{{-- Bar info (desktop) --}}
-<div class="hidden bg-gradient-to-r from-navy-950 via-navy-800 to-navy-700 text-[13px] text-[#D6DEE8] md:block">
-    <div class="mx-auto flex h-10 max-w-[1280px] items-center justify-between gap-6 px-6 lg:px-10">
-        <div class="flex items-center gap-6">
-            @if (! empty($c['phone']))
-                <a href="{{ $telHref }}" class="inline-flex items-center gap-2 text-[#D6DEE8] hover:text-gold-200"><x-ui.icon name="call" class="size-3.5" />{{ $c['phone'] }}</a>
-            @endif
-            @if (! empty($c['hours']))
-                <span class="inline-flex items-center gap-2"><x-ui.icon name="clock" class="size-3.5" />{{ $c['hours'] }}</span>
-            @endif
-        </div>
-        <span class="inline-flex items-center gap-2"><x-ui.icon name="pin" class="size-3.5" />{{ $place }}</span>
-    </div>
-</div>
-
 {{-- Header --}}
-<header class="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
-    <div class="mx-auto flex h-[68px] max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6 lg:h-[80px] lg:px-10">
+<header class="sticky top-0 z-40 border-b border-line/80 bg-white/90 backdrop-blur-md">
+    <div class="container-site flex h-[68px] items-center justify-between gap-6 lg:h-[84px]">
         <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-3">
             @if (setting('identity.logo_path'))
-                <img src="{{ asset('storage/'.setting('identity.logo_path')) }}" alt="Logo {{ $name }}" class="size-11 shrink-0 object-contain lg:size-[52px]">
+                <img src="{{ media_url(setting('identity.logo_path')) }}" alt="Logo {{ $name }}" width="40" height="53" class="h-11 w-auto shrink-0 drop-shadow-[0_2px_4px_rgb(15_42_74/0.25)] lg:h-[54px]">
             @else
-                <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-navy-800 text-sm font-extrabold text-gold-200 ring-2 ring-gold-500/50 lg:size-[52px]">{{ setting('identity.monogram', 'S') }}</span>
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-navy-800 text-sm font-extrabold text-gold-200">{{ setting('identity.monogram', 'S') }}</span>
             @endif
             <span class="min-w-0">
-                <span class="block truncate text-[16px] font-extrabold leading-tight tracking-tight text-navy-800 lg:text-[19px]">{{ $name }}</span>
+                <span class="block truncate text-[16px] font-extrabold leading-tight tracking-tight text-navy-800 lg:text-[18px]">{{ $name }}</span>
                 <span class="block truncate text-xs text-muted lg:text-[13px]">{{ collect([$c['regency'] ?? null, $c['province'] ?? null])->filter()->implode(' · ') }}</span>
             </span>
         </a>
+        <nav class="hidden lg:block" aria-label="Menu utama">
+            <ul class="flex items-center gap-1 text-[15px] font-semibold">
+                @foreach ($nav as [$label, $href, $active])
+                    <li><a href="{{ $href }}" @class(['relative inline-flex h-11 items-center rounded-full px-4 transition', 'bg-navy-800 text-white' => $active, 'text-[#33465F] hover:bg-canvas hover:text-navy-800' => ! $active]) @if ($active) aria-current="page" @endif>{{ $label }}</a></li>
+                @endforeach
+            </ul>
+        </nav>
         <div class="flex items-center gap-2">
             @if (! empty($c['phone']))
-                <a href="{{ $telHref }}" class="btn-gold hidden h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold text-navy-800 sm:inline-flex"><x-ui.icon name="call" class="size-4" />Hubungi sekolah</a>
+                <a href="{{ $telHref }}" class="btn-gold hidden h-11 items-center gap-2 rounded-full px-5 text-sm font-bold text-navy-800 xl:inline-flex"><x-ui.icon name="call" class="size-4" />Hubungi kami</a>
             @endif
-            <button type="button" class="flex size-11 items-center justify-center rounded-xl border border-[#D5DCE6] text-navy-800 lg:hidden" @click="menu = true" aria-label="Buka menu">
+            <button type="button" class="flex size-11 items-center justify-center rounded-full border border-[#D5DCE6] text-navy-800 lg:hidden" @click="menu = true" aria-label="Buka menu">
                 <x-ui.icon name="menu" />
             </button>
         </div>
     </div>
-    <nav class="hidden border-t border-line lg:block" aria-label="Menu utama">
-        <ul class="mx-auto flex h-[52px] max-w-[1280px] items-center gap-9 px-10 text-[15px] font-semibold">
-            @foreach ($nav as [$label, $href, $active])
-                <li><a href="{{ $href }}" @class(['inline-flex h-[52px] items-center border-b-2', 'border-gold-500 text-navy-800' => $active, 'border-transparent text-[#33465F] hover:text-navy-800' => ! $active]) @if ($active) aria-current="page" @endif>{{ $label }}</a></li>
-            @endforeach
-        </ul>
-    </nav>
 </header>
 
 {{-- Menu HP --}}
@@ -106,32 +94,42 @@
 </main>
 
 {{-- Footer --}}
-<footer class="relative bg-gradient-to-b from-[#0B1F38] to-navy-950 pb-24 pt-14 text-[14.5px] text-[#C3CEDB] lg:pb-8 lg:pt-16">
+<footer class="relative overflow-hidden bg-navy-950 pb-24 pt-16 text-[14.5px] text-[#C3CEDB] lg:pb-10 lg:pt-20">
     <div class="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-gold-500 to-transparent"></div>
-    <div class="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-4 sm:px-6 md:grid-cols-3 lg:px-10">
-        <div>
-            <p class="text-lg font-extrabold text-white">{{ $name }}</p>
-            <p class="mt-3 leading-relaxed">{{ setting('identity.level') }} {{ strtolower(setting('identity.status', '')) }} di {{ $place }}{{ ! empty($c['province']) ? ', '.$c['province'] : '' }}{{ ! empty($c['postal_code']) ? ' '.$c['postal_code'] : '' }}.</p>
+    <div class="bg-dots pointer-events-none absolute inset-0 opacity-60"></div>
+    <div class="container-site relative">
+        <div class="grid gap-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <div class="flex items-start gap-5">
+                @if (setting('identity.logo_path'))
+                    <img src="{{ media_url(setting('identity.logo_path')) }}" alt="" class="h-20 w-auto shrink-0" loading="lazy">
+                @endif
+                <div>
+                    <p class="text-[22px] font-extrabold tracking-tight text-white">{{ $name }}</p>
+                    <p class="mt-2 leading-relaxed">{{ collect([isset($c['village']) ? 'Desa '.$c['village'] : null, isset($c['district']) ? 'Kec. '.$c['district'] : null, $c['regency'] ?? null, trim(($c['province'] ?? '').' '.($c['postal_code'] ?? ''))])->filter()->implode(', ') }}</p>
+                    @if (setting('identity.npsn'))<p class="mt-3 text-[13px] text-[#8FA2BA]">NPSN {{ setting('identity.npsn') }}@if (setting('identity.accreditation')) · Terakreditasi {{ setting('identity.accreditation') }}@endif</p>@endif
+                </div>
+            </div>
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.16em] text-gold-200">Jelajahi</p>
+                <ul class="mt-4 space-y-2.5">
+                    @foreach ($nav as [$label, $href])
+                        <li><a href="{{ $href }}" class="text-[#C3CEDB] hover:text-white">{{ $label }}</a></li>
+                    @endforeach
+                </ul>
+            </div>
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.16em] text-gold-200">Kontak</p>
+                <ul class="mt-4 space-y-2.5">
+                    @if (! empty($c['phone']))<li><a href="{{ $telHref }}" class="text-[#C3CEDB] hover:text-white">{{ $c['phone'] }}</a></li>@endif
+                    @if (! empty($c['email']))<li><a href="mailto:{{ $c['email'] }}" class="break-all text-[#C3CEDB] hover:text-white">{{ $c['email'] }}</a></li>@endif
+                    @if (! empty($c['hours']))<li>{{ $c['hours'] }}</li>@endif
+                </ul>
+            </div>
         </div>
-        <div>
-            <p class="font-bold text-white">Jelajahi</p>
-            <ul class="mt-3 space-y-2">
-                @foreach ($nav as [$label, $href])
-                    <li><a href="{{ $href }}" class="text-[#C3CEDB] hover:text-gold-200">{{ $label }}</a></li>
-                @endforeach
-            </ul>
+        <div class="mt-14 flex flex-col gap-2 border-t border-white/10 pt-6 text-[13px] text-[#8FA2BA] sm:flex-row sm:justify-between">
+            <p>&copy; {{ now()->year }} {{ $name }}</p>
+            @if (setting('stats.source'))<p>Data sekolah: <a href="{{ setting('stats.source_url') }}" target="_blank" rel="noopener" class="underline underline-offset-4 hover:text-white">{{ setting('stats.source') }}</a></p>@endif
         </div>
-        <div>
-            <p class="font-bold text-white">Kontak</p>
-            <ul class="mt-3 space-y-2">
-                @if (! empty($c['phone']))<li><a href="{{ $telHref }}" class="text-[#C3CEDB] hover:text-gold-200">Telepon {{ $c['phone'] }}</a></li>@endif
-                @if (! empty($c['email']))<li><a href="mailto:{{ $c['email'] }}" class="text-[#C3CEDB] hover:text-gold-200">{{ $c['email'] }}</a></li>@endif
-                @if (! empty($c['hours']))<li>{{ $c['hours'] }}</li>@endif
-            </ul>
-        </div>
-    </div>
-    <div class="mx-auto mt-10 max-w-[1280px] px-4 sm:px-6 lg:px-10">
-        <p class="border-t border-white/10 pt-6 text-[13px] text-[#8FA2BA]">&copy; {{ now()->year }} {{ $name }}</p>
     </div>
 </footer>
 

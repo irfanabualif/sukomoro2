@@ -72,3 +72,69 @@
         @apply rounded-2xl border border-line bg-white shadow-[0_6px_18px_rgb(15_42_74/0.05)];
     }
 }
+
+/* ---------- Gaya editorial + bento ---------- */
+@layer components {
+    .container-site {
+        @apply mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-10;
+    }
+    .display {
+        @apply font-extrabold tracking-[-0.035em] text-navy-800;
+    }
+    .section-no {
+        @apply flex items-center gap-3 text-[13px] font-bold uppercase tracking-[0.16em] text-gold-700;
+    }
+    .section-no > span:first-child {
+        @apply font-extrabold text-navy-800;
+    }
+    .rule {
+        @apply border-t border-[#D9E0EA];
+    }
+    .tile, .tile-light, .tile-soft, .tile-gold, .tile-navy {
+        @apply relative overflow-hidden rounded-[28px] p-6 sm:p-7;
+    }
+    .tile-light {
+        @apply border border-[#E3E8EF] bg-white;
+    }
+    .tile-soft {
+        @apply bg-[#EEF2F8];
+    }
+    .tile-gold {
+        @apply text-navy-800;
+        background: linear-gradient(150deg, #F6DE8D 0%, #D4AF37 55%, #B38B17 100%);
+    }
+    .tile-navy {
+        @apply text-white;
+        background:
+            radial-gradient(420px 300px at 100% 0%, rgb(201 162 39 / 0.22), transparent 65%),
+            radial-gradient(420px 320px at 0% 100%, rgb(43 92 150 / 0.5), transparent 60%),
+            linear-gradient(160deg, #0A1F3A 0%, #0F2A4A 55%, #12345C 100%);
+    }
+    .link-arrow {
+        @apply inline-flex items-center gap-2 font-bold text-navy-800 underline decoration-gold-500 decoration-2 underline-offset-[6px] hover:decoration-navy-800;
+    }
+}
+
+/* Animasi muncul saat di-scroll: hanya jika JS aktif dan pengguna tidak memilih kurangi gerak. */
+@media (prefers-reduced-motion: no-preference) {
+    .js [data-reveal] {
+        opacity: 0;
+        transform: translateY(18px);
+        transition: opacity 0.7s cubic-bezier(.2, .7, .2, 1), transform 0.7s cubic-bezier(.2, .7, .2, 1);
+        transition-delay: var(--d, 0ms);
+    }
+    .js [data-reveal].is-in {
+        opacity: 1;
+        transform: none;
+    }
+    .float-slow {
+        animation: float-slow 7s ease-in-out infinite;
+    }
+    @keyframes float-slow {
+        0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+        50% { transform: translateY(-10px) rotate(1deg); }
+    }
+}
+
+.swipe { scrollbar-width: none; }
+.swipe::-webkit-scrollbar { display: none; }

@@ -70,4 +70,35 @@ class HalamanPublikTest extends TestCase
 
         $this->assertSame($count, StaffMember::count());
     }
+
+    public function test_data_dapodik_logo_dan_sambutan_tampil(): void
+    {
+        $this->get('/')
+            ->assertSee('20509346')
+            ->assertSee('smpn2sukomoro@gmail.com')
+            ->assertSee('images/logo-smpn2-sukomoro-160.png')
+            ->assertSee('favicon.ico')
+            ->assertSee('data-count="56"', false);
+
+        $this->get('/profil')
+            ->assertSee('Sambutan kepala sekolah')
+            ->assertSee('Puji syukur kami panjatkan')
+            ->assertSee('15.965');
+    }
+
+    public function test_migrasi_dapodik_tidak_menimpa_isian_yang_sudah_ada(): void
+    {
+        app(SiteSettings::class)->set('identity', array_merge(setting('identity'), ['accreditation' => 'Unggul']));
+
+        (include database_path('migrations/2026_12_12_100000_update_school_profile_from_dapodik.php'))->up();
+
+        $this->assertSame('Unggul', app(SiteSettings::class)->get('identity.accreditation'));
+    }
+
+    public function test_favicon_dan_logo_tersedia(): void
+    {
+        foreach (['favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'images/logo-smpn2-sukomoro-160.png', 'images/logo-smpn2-sukomoro.webp'] as $file) {
+            $this->assertFileExists(public_path($file));
+        }
+    }
 }

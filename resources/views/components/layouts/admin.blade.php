@@ -34,9 +34,9 @@
        class="bg-navy-rich fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col text-white transition-transform duration-200 lg:translate-x-0">
     <div class="bg-dots pointer-events-none absolute inset-0"></div>
     <div class="relative flex h-[72px] items-center gap-3 border-b border-white/10 px-5">
-        <div class="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold-400/60 bg-white/10 text-xs font-extrabold text-gold-200">S2</div>
+        @if (setting('identity.logo_path'))<img src="{{ media_url(setting('identity.logo_path')) }}" alt="" class="h-11 w-auto shrink-0 drop-shadow">@else<div class="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold-400/60 bg-white/10 text-xs font-extrabold text-gold-200">S2</div>@endif
         <div class="min-w-0">
-            <p class="text-[14px] font-extrabold leading-tight">{{ config('app.name') }}</p>
+            <p class="text-[14px] font-extrabold leading-tight">{{ setting('identity.name', config('app.name')) }}</p>
             <a href="{{ url('/') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs text-[#C3CEDB] hover:text-gold-200">Lihat website <x-ui.icon name="external" class="size-3" /></a>
         </div>
         <button type="button" class="ml-auto flex size-11 items-center justify-center rounded-lg text-[#C3CEDB] hover:bg-white/10 lg:hidden" @click="drawer = false" aria-label="Tutup menu">

@@ -1,74 +1,89 @@
 @php
     $head = $positions->get('leadership')?->first();
     $committee = $positions->get('committee')?->first();
-    $groups = [
-        'homeroom' => ['Wali kelas', 'users'],
-        'counselor' => ['Guru pembimbing', 'award'],
-        'administration' => ['Tata usaha', 'building'],
-    ];
+    $vices = $positions->get('vice', collect());
+    $groups = array_filter([
+        'homeroom' => 'Wali kelas',
+        'counselor' => 'Guru pembimbing',
+        'administration' => 'Tata usaha',
+    ], fn ($k) => $positions->has($k), ARRAY_FILTER_USE_KEY);
+    $name = setting('identity.name');
 @endphp
-<x-layouts.site title="Guru & Karyawan" :description="'Struktur organisasi, '.$teachers->count().' guru, dan '.$administrative->count().' tenaga kependidikan '.setting('identity.name').'.'">
-    <x-site.page-hero eyebrow="Struktur organisasi" title="Guru & Karyawan" :lead="$teachers->count().' guru dan '.$administrative->count().' tenaga kependidikan yang melayani murid '.setting('identity.name').'.'" />
+<x-layouts.site title="Guru & Karyawan" :description="'Struktur organisasi, '.$teachers->count().' guru, dan '.$administrative->count().' tenaga kependidikan '.$name.'.'">
+    <x-site.page-hero eyebrow="Struktur organisasi" title="Guru & Karyawan" :lead="'Pendidik dan tenaga kependidikan yang melayani murid '.$name.' setiap hari.'">
+        <x-slot:aside>
+            <dl class="grid grid-cols-2 divide-x divide-white/15 border-t border-white/15 pt-6 lg:border-0 lg:pt-0">
+                <div class="pr-4"><dt class="text-xs uppercase tracking-[0.14em] text-[#9FB0C6]">Guru</dt><dd class="mt-1 text-[36px] font-extrabold leading-none" data-count="{{ $teachers->count() }}">{{ $teachers->count() }}</dd></div>
+                <div class="pl-6"><dt class="text-xs uppercase tracking-[0.14em] text-[#9FB0C6]">Tenaga kependidikan</dt><dd class="mt-1 text-[36px] font-extrabold leading-none" data-count="{{ $administrative->count() }}">{{ $administrative->count() }}</dd></div>
+            </dl>
+        </x-slot:aside>
+    </x-site.page-hero>
 
-    {{-- Bagan --}}
-    <section class="bg-gradient-to-b from-[#F5F7FA] to-[#E9EFF6] py-14 lg:py-20">
-        <div class="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-10">
-            <div class="flex flex-col items-center gap-4 md:flex-row md:items-stretch md:justify-center md:gap-6">
+    <div class="container-site pb-16 lg:pb-24">
+        {{-- 01 Pimpinan --}}
+        <x-site.chapter id="pimpinan" no="01" label="Pimpinan" title="Struktur organisasi sekolah.">
+            <div class="mt-8 grid gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
                 @if ($head)
-                    <div class="flex items-center gap-4 rounded-2xl bg-gradient-to-br from-navy-800 to-navy-600 py-4 pl-4 pr-7 text-white shadow-[0_12px_28px_rgb(15_42_74/0.25)]">
-                        @if ($head->staffMember)<x-site.person :person="$head->staffMember" />@endif
-                        <div><p class="text-[13px] font-bold uppercase tracking-wide text-gold-200">{{ $head->title }}</p><p class="text-[17px] font-extrabold">{{ $head->holderName() }}</p></div>
+                    <div class="tile-navy flex items-center gap-5" data-reveal>
+                        <div class="bg-dots pointer-events-none absolute inset-0"></div>
+                        @if ($head->staffMember)<x-site.person :person="$head->staffMember" size="lg" class="relative" />@endif
+                        <div class="relative">
+                            <p class="text-xs font-bold uppercase tracking-[0.16em] text-gold-200">{{ $head->title }}</p>
+                            <p class="mt-1 text-[22px] font-extrabold leading-tight lg:text-[26px]">{{ $head->holderName() }}</p>
+                            @if ($head->staffMember?->education)<p class="mt-1 text-sm text-[#C3CEDB]">{{ $head->staffMember->education }}</p>@endif
+                        </div>
                     </div>
                 @endif
                 @if ($committee)
-                    <div class="flex items-center rounded-2xl border-2 border-dashed border-[#9FB0C6] bg-white/70 px-6 py-4">
-                        <div><p class="text-[13px] font-bold uppercase tracking-wide text-muted">{{ $committee->title }}</p><p class="text-[16px] font-extrabold text-navy-800">{{ $committee->holderName() }}</p></div>
+                    <div class="tile flex flex-col justify-center border-2 border-dashed border-[#C9D2DE]" data-reveal style="--d:80ms">
+                        <p class="text-xs font-bold uppercase tracking-[0.16em] text-muted">{{ $committee->title }}</p>
+                        <p class="mt-1 text-[20px] font-extrabold text-navy-800">{{ $committee->holderName() }}</p>
+                        <p class="mt-1 text-sm text-muted">Mitra sekolah dari unsur orang tua dan masyarakat</p>
                     </div>
                 @endif
             </div>
 
-            @if ($positions->has('vice'))
-                <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
-                    @foreach ($positions->get('vice') as $v)
-                        <div class="rounded-xl border border-line border-t-[3px] border-t-gold-500 bg-white px-4 py-4 text-center shadow-[0_6px_16px_rgb(15_42_74/0.06)]">
-                            <p class="text-[12.5px] font-bold uppercase tracking-wide text-gold-700">{{ $v->title }}</p>
-                            <p class="mt-1 text-[15px] font-bold leading-snug text-navy-800">{{ $v->holderName() }}</p>
+            @if ($vices->isNotEmpty())
+                <h3 class="mt-12 text-sm font-bold uppercase tracking-[0.14em] text-muted">Kepala urusan</h3>
+                <ul class="mt-3 grid sm:grid-cols-2">
+                    @foreach ($vices as $v)
+                        <li class="flex items-center gap-4 border-t border-[#E3E8EF] py-4 pr-4" data-reveal style="--d:{{ ($loop->index % 2) * 60 }}ms">
+                            <span class="w-8 text-[13px] font-extrabold text-gold-700">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                            <div><p class="text-[16px] font-extrabold text-navy-800">{{ $v->holderName() }}</p><p class="text-sm text-muted">{{ $v->title }}</p></div>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+
+            @if ($groups)
+                <div class="mt-12 grid gap-10 md:grid-cols-3">
+                    @foreach ($groups as $key => $label)
+                        <div data-reveal style="--d:{{ $loop->index * 80 }}ms">
+                            <h3 class="text-sm font-bold uppercase tracking-[0.14em] text-muted">{{ $label }}</h3>
+                            <dl class="mt-3">
+                                @foreach ($positions->get($key) as $p)
+                                    <div class="border-t border-[#E3E8EF] py-3">
+                                        <dt class="text-[13px] text-muted">{{ $p->title }}</dt>
+                                        <dd class="text-[15px] font-bold text-ink">{{ $p->holderName() }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
                         </div>
                     @endforeach
                 </div>
             @endif
+        </x-site.chapter>
 
-            <div class="mt-6 grid gap-4 md:grid-cols-3">
-                @foreach ($groups as $key => [$label, $icon])
-                    @continue(! $positions->has($key))
-                    <div class="card p-5">
-                        <p class="flex items-center gap-2 text-[15px] font-extrabold text-navy-800"><x-ui.icon :name="$icon" class="size-5 text-gold-700" />{{ $label }}</p>
-                        <ul class="mt-3 divide-y divide-line">
-                            @foreach ($positions->get($key) as $p)
-                                <li class="flex items-baseline justify-between gap-4 py-2.5 text-sm">
-                                    <span class="text-muted">{{ $p->title }}</span>
-                                    <span class="text-right font-bold text-ink">{{ $p->holderName() }}</span>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </section>
-
-    {{-- Daftar --}}
-    @foreach ([['guru', 'Guru', 'Pendidik dan mata pelajaran yang diampu', $teachers], ['tendik', 'Tenaga kependidikan', 'Tata usaha, perpustakaan, dan pelaksana', $administrative]] as [$anchor, $eyebrow, $title, $people])
-        @continue($people->isEmpty())
-        <section id="{{ $anchor }}" class="py-14 lg:py-20 {{ $loop->last ? 'bg-canvas' : '' }}">
-            <div class="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-10">
-                <x-site.heading :eyebrow="$eyebrow.' · '.$people->count().' orang'" :title="$title" />
-                <div @class(['mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4', 'xl:grid-cols-6' => $anchor === 'guru', 'xl:grid-cols-5' => $anchor !== 'guru'])>
+        {{-- 02 Guru, 03 Tendik --}}
+        @foreach ([['guru', '02', 'Guru', 'Pendidik dan mata pelajaran yang diampu.', $teachers], ['tendik', '03', 'Tenaga kependidikan', 'Tata usaha, perpustakaan, dan pelaksana.', $administrative]] as [$anchor, $no, $label, $title, $people])
+            @continue($people->isEmpty())
+            <x-site.chapter :id="$anchor" :no="$no" :label="$label.' · '.$people->count()" :title="$title">
+                <div class="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 xl:grid-cols-4">
                     @foreach ($people as $person)
-                        <x-site.staff-card :person="$person" />
+                        <x-site.staff-card :person="$person" style="--d:{{ ($loop->index % 4) * 60 }}ms" />
                     @endforeach
                 </div>
-            </div>
-        </section>
-    @endforeach
+            </x-site.chapter>
+        @endforeach
+    </div>
 </x-layouts.site>
