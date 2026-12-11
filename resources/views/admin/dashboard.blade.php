@@ -70,18 +70,49 @@
             </ul>
         </section>
 
-        {{-- Rencana modul --}}
-        <section class="card p-5">
-            <h2 class="text-base font-extrabold text-navy-800">Modul yang sedang disiapkan</h2>
-            <p class="mt-1 text-sm text-muted">Menu bertanda <span class="font-semibold">Segera</span> aktif bertahap setelah selesai dibangun dan diuji.</p>
-            <ol class="mt-4 space-y-3 text-sm">
-                @foreach (['Pengaturan situs & tema', 'Page builder (halaman dari blok)', 'Guru & karyawan + bagan struktur', 'Kegiatan, berita & galeri', 'Sinkron Instagram, TikTok, Facebook'] as $i => $item)
-                    <li class="flex items-center gap-3">
-                        <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-canvas text-xs font-bold text-navy-800">{{ $i + 1 }}</span>
-                        <span class="text-ink">{{ $item }}</span>
-                    </li>
-                @endforeach
-            </ol>
-        </section>
+        <div class="space-y-6">
+            {{-- Kegiatan & Berita --}}
+            <section class="card">
+                <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+                    <div>
+                        <h2 class="text-base font-extrabold text-navy-800">{{ $user->can('manage-content') ? 'Menunggu tinjauan' : 'Tulisan saya' }}</h2>
+                        <p class="text-xs text-muted">{{ $publishedCount }} {{ $user->can('manage-content') ? 'kabar sudah terbit' : 'tulisan Anda sudah terbit' }}</p>
+                    </div>
+                    <a href="{{ route('admin.posts.create') }}" class="btn-gold inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-sm font-bold text-navy-800"><x-ui.icon name="plus" class="size-4" />Tulis</a>
+                </div>
+                <ul class="divide-y divide-line">
+                    @forelse ($postQueue as $post)
+                        <li>
+                            <a href="{{ route('admin.posts.edit', $post) }}" class="flex items-center gap-3 px-5 py-3.5 hover:bg-canvas/60">
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm font-bold text-ink">{{ $post->title }}</p>
+                                    <p class="mt-0.5 text-xs text-muted">
+                                        @if ($user->can('manage-content')){{ $post->author?->name }} · diajukan {{ $post->submitted_at?->diffForHumans() }}@else{{ $post->category }} · diubah {{ $post->updated_at->diffForHumans() }}@endif
+                                    </p>
+                                </div>
+                                <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold {{ $post->status->badge() }}">{{ $post->status->label() }}</span>
+                            </a>
+                        </li>
+                    @empty
+                        <li class="px-5 py-8 text-center text-sm text-muted">{{ $user->can('manage-content') ? 'Tidak ada tulisan yang menunggu. Semua sudah ditinjau.' : 'Belum ada draf. Ceritakan kegiatan kelas atau prestasi murid Anda.' }}</li>
+                    @endforelse
+                </ul>
+                <div class="border-t border-line px-5 py-3"><a href="{{ route('admin.posts.index') }}" class="text-sm font-semibold text-navy-700 hover:underline">Semua tulisan &rarr;</a></div>
+            </section>
+
+            @can('manage-content')
+                <section class="card p-5">
+                    <h2 class="text-base font-extrabold text-navy-800">Modul berikutnya</h2>
+                    <ol class="mt-4 space-y-3 text-sm">
+                        @foreach (['Galeri foto & video', 'Sinkron Instagram, TikTok, Facebook', 'Page builder (halaman dari blok)', 'PPDB'] as $i => $item)
+                            <li class="flex items-center gap-3">
+                                <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-canvas text-xs font-bold text-navy-800">{{ $i + 1 }}</span>
+                                <span class="text-ink">{{ $item }}</span>
+                            </li>
+                        @endforeach
+                    </ol>
+                </section>
+            @endcan
+        </div>
     </div>
 </x-layouts.admin>

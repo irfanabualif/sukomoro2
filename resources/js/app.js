@@ -2,6 +2,63 @@ import './bootstrap';
 import Alpine from 'alpinejs';
 
 window.Alpine = Alpine;
+
+// Editor tulisan sederhana: tombol format menyisipkan tanda Markdown, tab Pratinjau dirender server.
+Alpine.data('postEditor', (renderUrl) => ({
+    tab: 'write',
+    html: '',
+    loading: false,
+    area() { return this.$refs.body; },
+    wrap(before, after = before, placeholder = 'teks') {
+        const el = this.area();
+        const { selectionStart: s, selectionEnd: e, value } = el;
+        const picked = value.slice(s, e) || placeholder;
+        el.setRangeText(before + picked + after, s, e, 'end');
+        el.setSelectionRange(s + before.length, s + before.length + picked.length);
+        el.focus();
+        el.dispatchEvent(new Event('input'));
+    },
+    prefix(mark) {
+        const el = this.area();
+        const { selectionStart: s, selectionEnd: e, value } = el;
+        const lineStart = value.lastIndexOf('\n', s - 1) + 1;
+        const block = value.slice(lineStart, e) || 'teks';
+        let n = 0;
+        const next = block.split('\n').map((line) => (mark === '1. ' ? `${++n}. ` : mark) + line.replace(/^(#{1,3} |> |- |\d+\. )/, '')).join('\n');
+        el.setRangeText(next, lineStart, Math.max(e, lineStart + (value.slice(lineStart, e) ? block.length : 0)), 'end');
+        el.focus();
+        el.dispatchEvent(new Event('input'));
+    },
+    link() {
+        const url = window.prompt('Alamat tautan (diawali https://)', 'https://');
+        if (url && /^https?:\/\//.test(url)) this.wrap('[', `](${url})`, 'teks tautan');
+    },
+    async preview() {
+        this.tab = 'preview';
+        this.loading = true;
+        try {
+            const res = await fetch(renderUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' },
+                body: JSON.stringify({ body: this.area().value }),
+            });
+            this.html = res.ok ? (await res.json()).html : '<p>Pratinjau gagal dimuat. Coba lagi.</p>';
+        } catch {
+            this.html = '<p>Pratinjau gagal dimuat. Periksa koneksi internet.</p>';
+        }
+        this.loading = false;
+    },
+}));
+
+// Pratinjau foto yang baru dipilih sebelum diunggah.
+Alpine.data('photoPicker', () => ({
+    files: [],
+    pick(event) {
+        this.files.forEach((f) => URL.revokeObjectURL(f.url));
+        this.files = [...event.target.files].map((file) => ({ name: file.name, url: URL.createObjectURL(file), big: file.size > 12 * 1024 * 1024 }));
+    },
+}));
+
 Alpine.start();
 
 // Animasi muncul saat di-scroll dan angka yang berhitung naik.

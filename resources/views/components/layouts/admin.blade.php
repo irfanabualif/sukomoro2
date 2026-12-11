@@ -1,13 +1,14 @@
 @props(['title', 'subtitle' => null])
 @php
     $user = auth()->user();
+    $pendingPosts = $user->can('manage-content') ? \App\Models\Post::where('status', 'pending')->count() : 0;
     $nav = [
         ['label' => 'Utama', 'items' => [
             ['Ringkasan', 'admin.dashboard', 'home', true],
         ]],
         ['label' => 'Konten', 'items' => [
             ['Halaman', null, 'file', $user->can('manage-content')],
-            ['Kegiatan & Berita', null, 'news', true],
+            ['Kegiatan & Berita', 'admin.posts.index', 'news', true, $pendingPosts],
             ['Guru & Karyawan', 'admin.staff.index', 'users', $user->can('manage-content')],
             ['Struktur Organisasi', 'admin.structure.edit', 'list', $user->can('manage-content')],
             ['Galeri', null, 'image', true],
@@ -51,7 +52,8 @@
             @continue(empty($items))
             <p class="px-3 pb-2 pt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-[#8FA2BA] first:pt-0">{{ $group['label'] }}</p>
             <ul class="space-y-0.5">
-                @foreach ($items as [$label, $route, $icon])
+                @foreach ($items as $item)
+                    @php [$label, $route, $icon] = $item; $badge = $item[4] ?? 0; @endphp
                     <li>
                         @if ($route)
                             <a href="{{ route($route) }}" @class([
@@ -61,6 +63,7 @@
                             ]) @if ($isActive($route)) aria-current="page" @endif>
                                 <x-ui.icon :name="$icon" class="size-5 {{ $isActive($route) ? 'text-gold-200' : 'text-[#8FA2BA] group-hover:text-gold-200' }}" />
                                 {{ $label }}
+                                @if ($badge)<span class="ml-auto flex h-6 min-w-6 items-center justify-center rounded-full bg-gold-500 px-1.5 text-xs font-extrabold text-navy-800" title="{{ $badge }} menunggu tinjauan">{{ $badge }}</span>@endif
                             </a>
                         @else
                             <span class="flex min-h-11 cursor-default items-center gap-3 rounded-xl px-3 text-[14.5px] font-semibold text-[#7F91A8]" title="Sedang dibangun">
@@ -122,8 +125,8 @@
     @php
         $bottom = [
             ['Ringkasan', 'admin.dashboard', 'home'],
-            $user->can('manage-content') ? ['Guru', 'admin.staff.index', 'users'] : ['Kegiatan', null, 'news'],
-            $user->can('manage-content') ? ['Pengaturan', 'admin.settings.index', 'settings'] : ['Keamanan', 'admin.security', 'shield'],
+            ['Kegiatan', 'admin.posts.index', 'news'],
+            $user->can('manage-content') ? ['Guru', 'admin.staff.index', 'users'] : ['Keamanan', 'admin.security', 'shield'],
         ];
     @endphp
     @foreach ($bottom as [$label, $route, $icon])

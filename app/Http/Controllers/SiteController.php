@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\OrgPosition;
+use App\Models\Post;
 use App\Models\StaffMember;
 use Illuminate\View\View;
 
@@ -16,6 +17,7 @@ class SiteController extends Controller
             'teachers' => $staff->where('type', StaffMember::TYPE_TEACHER)->values(),
             'staffCount' => $staff->where('type', StaffMember::TYPE_STAFF)->count(),
             'positions' => $this->positions(),
+            'latest' => Post::public()->with('photos')->latest('published_at')->limit(4)->get(),
         ]);
     }
 

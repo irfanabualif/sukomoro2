@@ -226,3 +226,25 @@ html, body { overflow-x: clip; }
     .tile-light { transition: border-color 0.4s ease; }
     .tile-light:hover { border-color: rgb(201 162 39 / 0.45); }
 }
+
+/* ---------- Isi tulisan (Kegiatan & Berita) ---------- */
+.prose-site { color: #26313F; font-size: 17px; line-height: 1.8; }
+.prose-site > * + * { margin-top: 1.15em; }
+.prose-site h1, .prose-site h2, .prose-site h3 { color: #0F2A4A; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; margin-top: 1.8em; }
+.prose-site h1, .prose-site h2 { font-size: 1.45em; }
+.prose-site h3 { font-size: 1.2em; }
+.prose-site strong { color: #0F2A4A; font-weight: 700; }
+.prose-site a { color: #0F2A4A; font-weight: 600; text-decoration: underline; text-decoration-color: #C9A227; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.prose-site a:hover { text-decoration-color: #0F2A4A; }
+.prose-site ul, .prose-site ol { padding-left: 1.3em; }
+.prose-site ul { list-style: disc; }
+.prose-site ol { list-style: decimal; }
+.prose-site li + li { margin-top: 0.35em; }
+.prose-site li::marker { color: #A88316; font-weight: 700; }
+.prose-site blockquote { border-left: 3px solid #C9A227; padding: 0.2em 0 0.2em 1.1em; color: #0F2A4A; font-size: 1.12em; font-weight: 600; line-height: 1.6; }
+.prose-site hr { border: 0; border-top: 1px solid #D9E0EA; margin: 2.2em 0; }
+.prose-site code { background: #EEF2F8; border-radius: 6px; padding: 0.1em 0.35em; font-size: 0.9em; }
+.prose-site > :first-child { margin-top: 0; }
+@media (min-width: 1024px) {
+    .prose-lead > p:first-child { font-size: 1.18em; line-height: 1.7; color: #0F2A4A; }
+}

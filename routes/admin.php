@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrgStructureController;
+use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\SecurityController;
@@ -27,6 +28,19 @@ Route::middleware('can:manage-users')->group(function () {
     Route::delete('pengguna/{user}', [UserController::class, 'destroy'])->name('users.destroy');
     Route::post('pengguna/{user}/reset-2fa', [UserController::class, 'resetTwoFactor'])->name('users.reset-2fa');
 });
+
+// Kegiatan & Berita: semua peran boleh menulis; hak per tulisan diatur PostPolicy.
+Route::get('kegiatan', [PostController::class, 'index'])->name('posts.index');
+Route::get('kegiatan/tulis', [PostController::class, 'create'])->name('posts.create');
+Route::post('kegiatan', [PostController::class, 'store'])->name('posts.store');
+Route::post('kegiatan/render', [PostController::class, 'renderBody'])->middleware('throttle:60,1')->name('posts.render');
+Route::get('kegiatan/{post}/ubah', [PostController::class, 'edit'])->name('posts.edit');
+Route::get('kegiatan/{post}/pratinjau', [PostController::class, 'preview'])->name('posts.preview');
+Route::put('kegiatan/{post}', [PostController::class, 'update'])->name('posts.update');
+Route::delete('kegiatan/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
+Route::post('kegiatan/{post}/terbitkan', [PostController::class, 'publish'])->name('posts.publish');
+Route::post('kegiatan/{post}/kembalikan', [PostController::class, 'returnForRevision'])->name('posts.return');
+Route::post('kegiatan/{post}/tarik', [PostController::class, 'unpublish'])->name('posts.unpublish');
 
 Route::get('log-aktivitas', ActivityLogController::class)
     ->middleware('can:view-activity-log')

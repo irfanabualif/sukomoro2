@@ -1,4 +1,4 @@
-@props(['title' => null, 'description' => null])
+@props(['title' => null, 'description' => null, 'image' => null, 'type' => 'website', 'robots' => null])
 @php
     $name = setting('identity.name', config('app.name'));
     $c = setting('contact', []);
@@ -6,8 +6,8 @@
     $nav = [
         ['Beranda', route('home'), request()->routeIs('home'), 'home'],
         ['Profil Sekolah', route('profile'), request()->routeIs('profile'), 'building'],
+        ['Kegiatan', route('news.index'), request()->routeIs('news.*'), 'news'],
         ['Guru & Karyawan', route('staff'), request()->routeIs('staff'), 'users'],
-        ['Program', route('home').'#program', false, 'sparkle'],
         ['Kontak', route('home').'#kontak', false, 'call'],
     ];
     $metaDescription = $description ?? setting('hero.subtitle', $name);
@@ -23,11 +23,13 @@
     <meta name="description" content="{{ $metaDescription }}">
     <meta property="og:title" content="{{ $title ?? $name }}">
     <meta property="og:description" content="{{ $metaDescription }}">
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="{{ $type }}">
+    @if ($robots)<meta name="robots" content="{{ $robots }}">@endif
     <meta property="og:url" content="{{ url()->current() }}">
     <meta name="theme-color" content="#0F2A4A">
     <x-ui.favicons />
-    @if (setting('identity.logo_large_path'))<meta property="og:image" content="{{ media_url(setting('identity.logo_large_path')) }}">@endif
+    @if ($image ?? setting('identity.logo_large_path'))<meta property="og:image" content="{{ $image ?? media_url(setting('identity.logo_large_path')) }}">@endif
+    <meta name="twitter:card" content="{{ $image ? 'summary_large_image' : 'summary' }}">
     <link rel="canonical" href="{{ url()->current() }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -142,8 +144,8 @@
 </footer>
 
 {{-- Navigasi bawah (HP) --}}
-<nav class="fixed inset-x-0 bottom-0 z-40 grid h-[68px] grid-cols-4 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(15_42_74/0.08)] backdrop-blur lg:hidden" aria-label="Navigasi cepat">
-    @foreach ([['Beranda', $nav[0]], ['Profil', $nav[1]], ['Guru', $nav[2]], ['Kontak', $nav[4]]] as [$short, [, $href, $active, $icon]])
+<nav class="fixed inset-x-0 bottom-0 z-40 grid h-[68px] grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(15_42_74/0.08)] backdrop-blur lg:hidden" aria-label="Navigasi cepat">
+    @foreach ([['Beranda', $nav[0]], ['Profil', $nav[1]], ['Kegiatan', $nav[2]], ['Guru', $nav[3]], ['Kontak', $nav[4]]] as [$short, [, $href, $active, $icon]])
         <a href="{{ $href }}" @class(['flex flex-col items-center justify-center gap-1 text-[11px] font-bold', 'text-navy-800 shadow-[inset_0_3px_0_#C9A227]' => $active, 'text-muted' => ! $active])>
             <x-ui.icon :name="$icon" class="size-[22px]" />{{ $short }}
         </a>

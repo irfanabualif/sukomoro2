@@ -12,6 +12,9 @@
         ? 'https://www.google.com/maps?q='.$c['latitude'].','.$c['longitude']
         : 'https://www.google.com/maps/search/?api=1&query='.urlencode($c['maps_query'] ?? ($id['name'] ?? ''));
     $years = ! empty($id['founded_year']) ? now()->year - (int) $id['founded_year'] : null;
+    // Nomor bagian menyesuaikan: blok Kabar terbaru hanya muncul jika sudah ada tulisan terbit.
+    $sectionNo = 0;
+    $no = function () use (&$sectionNo) { return str_pad(++$sectionNo, 2, '0', STR_PAD_LEFT); };
     $address = collect([$c['street'] ?? null, isset($c['village']) ? 'Desa '.$c['village'] : null, isset($c['district']) ? 'Kecamatan '.$c['district'] : null, $c['regency'] ?? null, trim(($c['province'] ?? '').' '.($c['postal_code'] ?? ''))])->filter()->implode(', ');
 @endphp
 <x-layouts.site>
@@ -61,7 +64,7 @@
     <div class="container-site">
         <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
             <div>
-                <p class="section-no"><span>01</span> Sekilas sekolah</p>
+                <p class="section-no"><span>{{ $no() }}</span> Sekilas sekolah</p>
                 <h2 id="sekilas" class="display mt-3 text-[32px] leading-tight lg:text-[44px]">Mengenal {{ $id['short_name'] ?? $id['name'] }}.</h2>
             </div>
             @if (! empty($stats['period']))
@@ -152,11 +155,37 @@
     </div>
 </section>
 
+{{-- ============ Kabar terbaru (editorial) ============ --}}
+@if ($latest->isNotEmpty())
+    @php [$lead, $others] = [$latest->first(), $latest->slice(1)]; @endphp
+    <section class="py-16 lg:py-24" aria-labelledby="kabar">
+        <div class="container-site">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <p class="section-no"><span>{{ $no() }}</span> Kabar terbaru</p>
+                    <h2 id="kabar" class="display mt-3 text-[32px] leading-tight lg:text-[44px]">Dari sekolah, untuk orang tua dan masyarakat.</h2>
+                </div>
+                <a href="{{ route('news.index') }}" class="link-arrow">Semua kabar <x-ui.icon name="arrow-right" class="size-4" /></a>
+            </div>
+            <div @class(['mt-10 grid gap-10', 'lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-12' => $others->isNotEmpty()])>
+                <x-site.post-card :post="$lead" size="xl" />
+                @if ($others->isNotEmpty())
+                    <div class="space-y-6 lg:border-l lg:border-line lg:pl-12">
+                        @foreach ($others as $item)
+                            <x-site.post-card :post="$item" size="row" :class="$loop->first ? '' : 'rule pt-6'" style="--d:{{ $loop->iteration * 90 }}ms" />
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        </div>
+    </section>
+@endif
+
 {{-- ============ Guru & struktur (editorial) ============ --}}
 <section class="py-16 lg:py-24" aria-labelledby="guru">
     <div class="container-site grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)] lg:gap-16">
         <div class="lg:sticky lg:top-32 lg:self-start">
-            <p class="section-no"><span>02</span> Guru & karyawan</p>
+            <p class="section-no"><span>{{ $no() }}</span> Guru & karyawan</p>
             <h2 id="guru" class="display mt-3 text-[32px] leading-tight lg:text-[44px]">Dibimbing pendidik yang berdedikasi.</h2>
             <p class="mt-4 text-[16px] leading-relaxed text-muted">{{ $teachers->count() }} guru dan {{ $staffCount }} tenaga kependidikan melayani murid setiap hari, dipimpin oleh kepala sekolah dan empat kepala urusan.</p>
             <a href="{{ route('staff') }}" class="link-arrow mt-6">Lihat struktur lengkap <x-ui.icon name="arrow-right" class="size-4" /></a>
@@ -203,7 +232,7 @@
     @endphp
     <section id="program" class="scroll-mt-28 bg-canvas py-16 lg:py-24" aria-labelledby="program-h">
         <div class="container-site">
-            <p class="section-no"><span>03</span> Program sekolah</p>
+            <p class="section-no"><span>{{ $no() }}</span> Program sekolah</p>
             <h2 id="program-h" class="display mt-3 max-w-3xl text-[32px] leading-tight lg:text-[44px]">Karakter dibangun setiap hari, bukan sekali setahun.</h2>
 
             <div class="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
@@ -243,7 +272,7 @@
 <section id="kontak" class="scroll-mt-28 py-16 lg:py-24" aria-labelledby="kontak-h">
     <div class="container-site grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
         <div>
-            <p class="section-no"><span>04</span> Lokasi & kontak</p>
+            <p class="section-no"><span>{{ $no() }}</span> Lokasi & kontak</p>
             <h2 id="kontak-h" class="display mt-3 text-[32px] leading-tight lg:text-[44px]">Kunjungi atau hubungi kami.</h2>
             <dl class="mt-10">
                 <div class="rule grid gap-1 py-5 sm:grid-cols-[150px_minmax(0,1fr)]" data-reveal>

@@ -19,6 +19,7 @@ Website + dashboard admin SMP Negeri 2 Sukomoro. Konsep lengkap ada di dokumen k
 ## Modul dashboard
 
 - Guru & Karyawan (`Admin\StaffController`), Struktur Organisasi (`Admin\OrgStructureController`), Pengaturan Situs (`Admin\SettingsController`, satu method `save<Bagian>` per tab). Semuanya butuh gate `manage-content` (Super Admin & Editor).
+- Kegiatan & Berita (`Admin\PostController`, `NewsController`, `PostPolicy`): status draf → menunggu tinjauan → perlu perbaikan/terbit. Kontributor hanya mengelola tulisannya sendiri yang belum terbit; menerbitkan butuh `manage-content`. Isi ditulis Markdown dan dirender `Post::bodyHtml()` dengan HTML mentah dibuang. `published_at` di masa depan = terjadwal. Kategori di `setting('post_categories')`.
 - Semua unggahan gambar lewat `App\Support\ImageStore`: dibaca ulang dengan GD (metadata EXIF/GPS terbuang), dipotong/diperkecil, disimpan WebP/PNG di disk `public`. Unggahan logo juga membuat ikon tab & aplikasi (`identity.icon_paths`).
 - Batas unggahan diatur deploy di `public/.user.ini` (12M); teks bantuan memakai `ImageStore::maxLabel()` yang membaca batas PHP sebenarnya.
 

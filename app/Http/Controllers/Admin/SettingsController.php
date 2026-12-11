@@ -22,6 +22,7 @@ class SettingsController extends Controller
         'visi-misi' => ['Visi, misi & tujuan', 'Visi, indikator, misi, dan tujuan sekolah'],
         'program' => ['Program sekolah', 'Program unggulan dan tema Jumat Bermakna'],
         'data-sekolah' => ['Data sekolah', 'Jumlah murid, rombel, dan sarana'],
+        'kategori' => ['Kategori kabar', 'Pengelompokan Kegiatan & Berita'],
         'tampilan' => ['Tampilan & privasi', 'Apa yang boleh tampil di website'],
     ];
 
@@ -248,6 +249,20 @@ class SettingsController extends Controller
             'electricity' => $data['electricity'] ?? null,
             'internet' => $data['internet'] ?? null,
         ]);
+    }
+
+    private function saveKategori(Request $request): void
+    {
+        $data = $request->validate([
+            'post_categories' => ['required', 'array', 'min:1', 'max:12'],
+            'post_categories.*' => ['nullable', 'string', 'max:40'],
+        ], ['post_categories.required' => 'Sisakan minimal satu kategori.', 'post_categories.min' => 'Sisakan minimal satu kategori.']);
+
+        $list = collect($this->cleanList($data['post_categories']))->unique(fn ($c) => mb_strtolower($c))->values()->all();
+        if ($list === []) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['post_categories' => 'Sisakan minimal satu kategori.']);
+        }
+        $this->settings->set('post_categories', $list);
     }
 
     private function saveTampilan(Request $request): void
