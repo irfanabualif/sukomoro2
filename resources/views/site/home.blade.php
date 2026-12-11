@@ -24,12 +24,12 @@
         <div>
             @if (! empty($hero['eyebrow']))
                 <p class="flex items-center gap-3 text-[13px] font-bold uppercase tracking-[0.18em] text-gold-200" data-reveal>
-                    <span class="h-px w-10 bg-gold-400"></span>{{ $hero['eyebrow'] }}
+                    <span class="grow-line h-px w-10 bg-gold-400"></span>{{ $hero['eyebrow'] }}
                 </p>
             @endif
-            <h1 class="mt-6 text-[40px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-[54px] lg:text-[62px] xl:text-[68px]" data-reveal style="--d:80ms">
+            <h1 class="mt-6 text-[40px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-[54px] lg:text-[62px] xl:text-[68px]" data-split style="--d:80ms">
                 {{ $hero['title'] ?? $id['name'] }}
-                @if (! empty($hero['highlight']))<span class="block bg-gradient-to-r from-[#F6DE8D] via-gold-400 to-gold-500 bg-clip-text text-transparent">{{ $hero['highlight'] }}</span>@endif
+                @if (! empty($hero['highlight']))<span data-split-unit class="block bg-gradient-to-r from-[#F6DE8D] via-gold-400 to-gold-500 bg-clip-text text-transparent">{{ $hero['highlight'] }}</span>@endif
             </h1>
             @if (! empty($hero['subtitle']))
                 <p class="mt-6 max-w-xl text-[16.5px] leading-relaxed text-[#D6DEE8] lg:text-lg" data-reveal style="--d:160ms">{{ $hero['subtitle'] }}</p>
@@ -48,7 +48,7 @@
             </dl>
         </div>
         @if (! empty($id['logo_large_path']))
-            <div class="relative mx-auto hidden w-full max-w-[380px] lg:block" aria-hidden="true">
+            <div class="relative mx-auto hidden w-full max-w-[380px] lg:block" aria-hidden="true" data-parallax="0.12">
                 <div class="absolute inset-[8%] rounded-full bg-[radial-gradient(circle,rgb(201_162_39/0.35),transparent_70%)] blur-2xl"></div>
                 <img src="{{ media_url($id['logo_large_path']) }}" alt="" class="float-slow relative mx-auto w-[78%] drop-shadow-[0_30px_40px_rgb(0_0_0/0.45)]">
             </div>
@@ -74,7 +74,7 @@
             @if (! empty($welcome['paragraphs']) && $head?->staffMember)
                 <a href="{{ route('profile') }}#sambutan" class="tile-navy group col-span-2 flex flex-col lg:row-span-2" data-reveal>
                     <div class="bg-dots pointer-events-none absolute inset-0"></div>
-                    <x-ui.icon name="quote" class="relative size-12 text-gold-400/70" />
+                    <span class="quote-mark relative" aria-hidden="true">&ldquo;</span>
                     <p class="relative mt-4 text-[20px] font-bold leading-snug tracking-tight lg:text-[26px]">{{ $welcome['heading'] ?? '' }}</p>
                     <p class="relative mt-4 line-clamp-4 text-[15px] leading-relaxed text-[#D6DEE8] lg:line-clamp-5">{{ $welcome['paragraphs'][1] ?? $welcome['paragraphs'][0] }}</p>
                     <div class="relative mt-auto flex items-center gap-4 pt-8">
@@ -178,7 +178,7 @@
             <div class="swipe -mx-4 mt-10 flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 sm:overflow-visible sm:px-0">
                 @foreach ($teachers->reject(fn ($t) => $t->is($head?->staffMember))->take(6) as $t)
                     <div class="group w-[44%] shrink-0 snap-start sm:w-auto" data-reveal style="--d:{{ $loop->index * 60 }}ms">
-                        <div class="relative aspect-[4/5] overflow-hidden rounded-[22px] bg-gradient-to-br from-[#EEF2F8] to-[#D9E2EF]">
+                        <div class="portrait relative aspect-[4/5] overflow-hidden rounded-[22px] bg-gradient-to-br from-[#EEF2F8] to-[#D9E2EF]">
                             @if ($t->photo_path)
                                 <img src="{{ media_url($t->photo_path) }}" alt="Foto {{ $t->name }}" class="size-full object-cover transition duration-500 group-hover:scale-105" loading="lazy">
                             @else
@@ -227,9 +227,9 @@
                 @foreach ($rest as $i => $program)
                     @php $wide = $loop->last && $rest->count() % 2 === 1; @endphp
                     <div @class(['flex flex-col', 'sm:col-span-2 lg:col-span-4 lg:flex-row lg:items-center lg:gap-8' => $wide, 'tile-light' => $i !== 1 && ! $wide, 'tile-gold' => $i === 1, 'tile-soft' => $wide]) data-reveal style="--d:{{ $i * 70 }}ms">
-                        <span @class(['flex size-12 items-center justify-center rounded-2xl', 'bg-white/40 text-navy-800' => $i === 1, 'bg-gold-50 text-gold-700' => $i !== 1])><x-ui.icon :name="$program['icon'] ?? 'sparkle'" class="size-6" /></span>
+                        <span @class(['numeral', 'numeral-navy' => $i === 1, 'lg:w-24 lg:shrink-0' => $wide]) aria-hidden="true">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
                         <div @class(['lg:flex lg:flex-1 lg:items-baseline lg:gap-8' => $wide])>
-                            <h3 @class(['mt-6 text-[18px] font-extrabold tracking-tight', 'lg:mt-0 lg:w-72 lg:shrink-0 lg:text-[22px]' => $wide, 'text-navy-800' => $i !== 1])>{{ $program['title'] }}</h3>
+                            <h3 @class(['mt-5 text-[18px] font-extrabold tracking-tight', 'lg:mt-0 lg:w-72 lg:shrink-0 lg:text-[22px]' => $wide, 'text-navy-800' => $i !== 1])>{{ $program['title'] }}</h3>
                             <p class="mt-2 text-[14.5px] leading-relaxed {{ $i === 1 ? 'text-navy-800/80' : 'text-muted' }}">{{ $program['description'] }}</p>
                         </div>
                     </div>
@@ -274,10 +274,15 @@
             <div class="bg-dots pointer-events-none absolute inset-0"></div>
             {{-- Ornamen peta: garis kontur --}}
             <svg class="pointer-events-none absolute inset-0 size-full text-white/[0.07]" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2">
-                @foreach ([60, 100, 140, 180, 220, 260] as $r)<circle cx="300" cy="120" r="{{ $r }}" />@endforeach
+                @foreach ([60, 100, 140, 180, 220, 260] as $r)<circle class="contour" style="--i:{{ $loop->index }}" pathLength="1" cx="300" cy="120" r="{{ $r }}" />@endforeach
+            </svg>
+            <svg class="pointer-events-none absolute inset-0 size-full" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <circle class="pulse" cx="300" cy="120" r="7" fill="#C9A227" />
+                <circle class="pulse" style="animation-delay:1.4s" cx="300" cy="120" r="7" fill="#C9A227" />
+                <circle cx="300" cy="120" r="7" fill="#E2C35A" stroke="#0F2A4A" stroke-width="3" />
             </svg>
             <div class="relative flex items-center gap-3">
-                <span class="flex size-12 items-center justify-center rounded-full bg-gold-500 text-navy-800"><x-ui.icon name="pin" class="size-6" /></span>
+                <span class="grow-line h-px w-10 bg-gold-400"></span>
                 @if (isset($c['latitude']))<span class="text-xs font-semibold tracking-wider text-[#9FB0C6]">{{ $c['latitude'] }}, {{ $c['longitude'] }}</span>@endif
             </div>
             <div class="relative">

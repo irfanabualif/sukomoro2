@@ -1,6 +1,6 @@
 @props(['person'])
 <article class="group" data-reveal>
-    <div class="relative aspect-[4/5] overflow-hidden rounded-[22px] bg-gradient-to-br from-[#EEF2F8] to-[#D9E2EF]">
+    <div class="portrait relative aspect-[4/5] overflow-hidden rounded-[22px] bg-gradient-to-br from-[#EEF2F8] to-[#D9E2EF]">
         @if ($person->photo_path)
             <img src="{{ media_url($person->photo_path) }}" alt="Foto {{ $person->name }}" class="size-full object-cover transition duration-500 group-hover:scale-105" loading="lazy">
         @else

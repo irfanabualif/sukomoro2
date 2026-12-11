@@ -7,7 +7,7 @@
         </div>
         <div class="min-w-0">
             @if ($title)
-                <h2 id="{{ $id }}-h" class="display text-[28px] leading-tight lg:text-[40px]" data-reveal>{{ $title }}</h2>
+                <h2 id="{{ $id }}-h" class="display text-[28px] leading-tight lg:text-[40px]" data-split>{{ $title }}</h2>
             @else
                 <h2 id="{{ $id }}-h" class="sr-only">{{ $label }}</h2>
             @endif

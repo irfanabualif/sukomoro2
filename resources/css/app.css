@@ -141,3 +141,88 @@
 
 /* Pengaman: konten tidak boleh membuat halaman melebar ke samping di HP */
 html, body { overflow-x: clip; }
+
+/* ---------- Ornamen tipografis (pengganti ikon dalam kotak) ---------- */
+.numeral {
+    display: block;
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    color: transparent;
+    -webkit-text-stroke: 1.25px #C9A227;
+    transition: color 0.5s ease, -webkit-text-stroke-color 0.5s ease;
+}
+.numeral-navy { -webkit-text-stroke-color: rgb(15 42 74 / 0.55); }
+:hover > .numeral { color: #C9A227; }
+:hover > .numeral-navy { color: rgb(15 42 74 / 0.85); }
+.quote-mark {
+    display: block;
+    height: 0.5em;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 104px;
+    line-height: 0.85;
+    color: #D4AF37;
+}
+
+/* Judul yang muncul per kata (dipecah oleh JS) */
+.w { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 0.04em 0.12em 0; margin: 0 -0.04em -0.12em 0; }
+.w > span { display: inline-block; }
+.w-block { display: block; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .js [data-split][data-reveal] { opacity: 1; transform: none; }
+    .js [data-split].is-split .w > span {
+        transform: translateY(110%);
+        transition: transform 1s cubic-bezier(.19, 1, .22, 1);
+        transition-delay: calc(var(--d, 0ms) + var(--i, 0) * 45ms);
+    }
+    .js [data-split].is-in .w > span { transform: none; }
+
+    /* Garis tipis dan garis emas tergambar dari kiri */
+    .js .rule { position: relative; border-top-color: transparent; }
+    .js .rule::before {
+        content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 1px;
+        background: #D9E0EA; transform: scaleX(0); transform-origin: left;
+        transition: transform 1.1s cubic-bezier(.19, 1, .22, 1) var(--d, 0ms);
+    }
+    .js .rule.is-in::before { transform: none; }
+    .js .grow-line { transform: scaleX(0); transform-origin: left; transition: transform 1s cubic-bezier(.19, 1, .22, 1) 0.15s; }
+    .js .grow-line.is-in, .js .is-in .grow-line { transform: none; }
+
+    /* Bingkai potret terbuka dari bawah, inisial sedikit menyusut ke posisi */
+    .js [data-reveal] .portrait {
+        clip-path: inset(100% 0 0 0 round 22px);
+        transition: clip-path 1.2s cubic-bezier(.77, 0, .18, 1) var(--d, 0ms);
+    }
+    .js [data-reveal].is-in .portrait { clip-path: inset(0 0 0 0 round 22px); }
+    .js [data-reveal] .portrait > * { transform: scale(1.12); transition: transform 1.6s cubic-bezier(.19, 1, .22, 1) var(--d, 0ms); }
+    .js [data-reveal].is-in .portrait > * { transform: none; }
+    .js [data-reveal].is-in .portrait > img { transition-delay: 0ms; transition-duration: 0.5s; }
+
+    /* Angka program masuk dari bawah */
+    .js [data-reveal] .numeral { transform: translateY(40%); opacity: 0; transition: transform 1s cubic-bezier(.19, 1, .22, 1), opacity 0.8s ease, color 0.5s ease; transition-delay: calc(var(--d, 0ms) + 120ms), calc(var(--d, 0ms) + 120ms), 0ms; }
+    .js [data-reveal].is-in .numeral { transform: none; opacity: 1; }
+
+    /* Peta: kontur tergambar, penanda berdenyut */
+    .js [data-reveal] .contour { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.2s cubic-bezier(.65, 0, .35, 1); transition-delay: calc(var(--i) * 140ms + 200ms); }
+    .js [data-reveal].is-in .contour { stroke-dashoffset: 0; }
+    .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2.8s cubic-bezier(.2, .6, .3, 1) infinite; }
+    @keyframes pulse { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(5.5); opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) { .pulse { display: none; } }
+
+/* Sorotan cahaya halus yang mengikuti kursor (hanya perangkat dengan mouse) */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .tile-navy { --spot: rgb(201 162 39 / 0.18); }
+    .tile-light, .tile-soft { --spot: rgb(201 162 39 / 0.11); }
+    .tile-gold { --spot: rgb(255 255 255 / 0.32); }
+    .tile-navy::before, .tile-light::before, .tile-soft::before, .tile-gold::before {
+        content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+        background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), var(--spot), transparent 65%);
+        transition: opacity 0.45s ease;
+    }
+    .tile-navy:hover::before, .tile-light:hover::before, .tile-soft:hover::before, .tile-gold:hover::before { opacity: 1; }
+    .tile-light { transition: border-color 0.4s ease; }
+    .tile-light:hover { border-color: rgb(201 162 39 / 0.45); }
+}
